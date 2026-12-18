@@ -1,0 +1,1005 @@
+{
+  "buildVersion": 2,
+  "lessons": [
+    {
+      "id": "french1",
+      "title": "Lesson 1",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "319087eb32662b17c51e192fc4f60ced413930ef9223fd246ee2903ec4740b98",
+          "filesize": 6126314,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "12633d1572df41dc174a47a03e0b44e6fce820e519830065ed3bcfc4084dec3f",
+          "filesize": 11896261,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "34aafbb19a26208b07e9c77abe60a41349e46ff420df9392c41acca5dc0d602c",
+          "filesize": 11896208,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 736.391995
+    },
+    {
+      "id": "french2",
+      "title": "Lesson 2",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "e2a0ca6d06d7b1437f34c7eb1cb847a268b77d418c4977597f88ac309042f8a5",
+          "filesize": 4029770,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "3975a4290f0da398c31b72cc0d7d626eddc7e1385fefffcc54e64512344de65e",
+          "filesize": 7830668,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "75b43ecc24577d0493e3fe0ee46fda30a1c843d48fee4befc118476a467c05a8",
+          "filesize": 7830615,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 484.702993
+    },
+    {
+      "id": "french3",
+      "title": "Lesson 3",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "715e18bc70d3ed40e67c0f9d46c1e91fba0776f65a28db504a6b3eb3f613b38c",
+          "filesize": 3237748,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "3881806a8ddf936bbba4ed6318fb44d99d61429bf51dba3f4a301e4fe3373778",
+          "filesize": 6287133,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "2727405532f2c81789eeb832e9b555dfd18497ddbc1769172e1bc73edcbe2388",
+          "filesize": 6287080,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 389.147007
+    },
+    {
+      "id": "french4",
+      "title": "Lesson 4",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "0b4f6fbb6bde6805235097dd44b45116a5f79554cf9c196ab748a371d18be2dc",
+          "filesize": 4377730,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "ea0352f647cd469a3a88d0185e1bc1c14c98f7a4ca7492fffcebbf6179a8906f",
+          "filesize": 8492726,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "660a3eba7d2f4460d82f0e724d1599016f0c26b3afdf6ad0dcd4e5f51a2da7b1",
+          "filesize": 8492673,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 525.689002
+    },
+    {
+      "id": "french5",
+      "title": "Lesson 5",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "a3a794b84bc1d67bb085f3b2e8bd76af69b0499a02c41e5c0c515ac050cd797b",
+          "filesize": 4740152,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "55b359f848ba344e582ab688a2d2f009334621e240061a98d7064ce70d9bf5c1",
+          "filesize": 9186849,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "c59d03d1b9ef4903455b2c3d6a95f7eca96f1909fdfc4c98590523f5de8183b2",
+          "filesize": 9186796,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 568.66
+    },
+    {
+      "id": "french6",
+      "title": "Lesson 6",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "e3bbcc0713b57423356838e3d0ad03b8d598723945ea283959dbeef5190264a4",
+          "filesize": 6153187,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "07c4637ebe24a16d16add808600936dfabeef3201fbf0f761de60a2198dbe140",
+          "filesize": 11964196,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "b705238a30ed74a3c253b98c8cb756181a6a8943bd53ad27ca315a29bfdf727d",
+          "filesize": 11964143,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 740.598005
+    },
+    {
+      "id": "french7",
+      "title": "Lesson 7",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "017110b635bbcce005cb17affe76405d51a04f5df6413bdb79f3f70710a4d7e6",
+          "filesize": 6469805,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "0d886d67c3892a40c7b7c57fb04ea3b6e446015fc51f41050df7b7afe334a8a0",
+          "filesize": 12576881,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "26e3d795e92b3b63c98b1565beb7659dfb51c7d0a53edac9348b3f20f6a09a77",
+          "filesize": 12576828,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 778.528005
+    },
+    {
+      "id": "french8",
+      "title": "Lesson 8",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "bcbb3801851765e6a4b1976b0e9557a1f70d268c3cc9d5204fc25c5006c4bf10",
+          "filesize": 3924814,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "16035ca754af357ff9c767a1b2d890c3bb49f133216ad37af7c25fb92dd03caa",
+          "filesize": 7644162,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "8459f95a27f8c07c1eaa25526f0c781a4a326880a2f92d7c8cf97f6706d8d7db",
+          "filesize": 7644109,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 473.157007
+    },
+    {
+      "id": "french9",
+      "title": "Lesson 9",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "1aea8f2c884b06e8426d6ddf3acbaf4887606c3e1d089948a1d25d4d92025e34",
+          "filesize": 5208705,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "f89309e801d423970d04e64971b9e5273f8e537596bc204761775efe4323b583",
+          "filesize": 10132885,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "8afae488b5b82b2246ba23f04ed969b1ed3d4ab7fa4a9cd49832cfbef0e0983b",
+          "filesize": 10132832,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 627.227007
+    },
+    {
+      "id": "french10",
+      "title": "Lesson 10",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "0f24feb46459135cc3cbb8b0c98baa8a174914f4f30f040590055067ee1442b9",
+          "filesize": 5807207,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "6adf3d63fe63fcff933dc426d89648fb35afafc5226202f8aa9d59e8cc96e54d",
+          "filesize": 11285682,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "5a8ef3756d6009fec74893f4f67d2a76ff6de8e4d8f310e7e3fe4d6330360dfd",
+          "filesize": 11285629,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 698.592993
+    },
+    {
+      "id": "french11",
+      "title": "Lesson 11",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "ba9f14933292b4b5ced711f5d601dd058dd48ae217ba1dd1be6b2d4ad9bf9227",
+          "filesize": 5336085,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "79c97cccc555de2ce2eda02715bd9edd5db40212bd00fb1008d71e4c3fa76a78",
+          "filesize": 10352726,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "600e5613932859c0d10d8533d1e9da4738d4d781ea24d84edb7494733bca766d",
+          "filesize": 10352673,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 640.837007
+    },
+    {
+      "id": "french12",
+      "title": "Lesson 12",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "d5a9ef8be110d16501059874bc5686b097694f67acf67ffbfacd5d1eaaa8837c",
+          "filesize": 4151056,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "43e20496de0cb818ebf88ce968c8702d9ffdda28f9c055a1a31d15df3975f8b2",
+          "filesize": 8057260,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "20c6b05f4b936ce085d2e77a69af2979752407c76d9deada10a7755b3e99b22b",
+          "filesize": 8057207,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 498.73
+    },
+    {
+      "id": "french13",
+      "title": "Lesson 13",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "d4962ec090245a9c55b07a5ae7a694d046745e61fbdc1fe7467c120c2e001070",
+          "filesize": 3103084,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "b1ae91bbcf4646bf777c184d7e22302736ee35e40337062567367fcb2c622081",
+          "filesize": 6024253,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "00e03421449499a8bcadf67bf870ca186d143881b20c1bad9cf647222115fb5d",
+          "filesize": 6024200,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 372.871995
+    },
+    {
+      "id": "french14",
+      "title": "Lesson 14",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "3aea6b10ecfd086d2ffb13a091b4e1a389670cfcd1fb78eeea87165038420014",
+          "filesize": 4640895,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "fb303c70371c0323399e325a54d24bea7a1812d863ff74b46af73d8852d864ae",
+          "filesize": 9011736,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "4bf5952bbf8ea50d1baf86a488962ff504e45d1ed89a2c6381c0dbfd90cf4bce",
+          "filesize": 9011683,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 557.819002
+    },
+    {
+      "id": "french15",
+      "title": "Lesson 15",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "8583e056191a708fd77520d6c2008092bf09f216bc54d2fe920f53e1af7e99d4",
+          "filesize": 4255755,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "946c55ff2b3a9e1d3b76ebd46df643c7c5b6f4d61691578cec6cdf4036ec4b25",
+          "filesize": 8261910,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "af04da7b4d9cdcb09e039320e4443b9c604d4943b00e6a11e903ecb27467ba71",
+          "filesize": 8261857,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 511.4
+    },
+    {
+      "id": "french16",
+      "title": "Lesson 16",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "25e064743181426367c47cff3a3099eeba4d8af29dc7d60cfe1efd630b37ab42",
+          "filesize": 5628353,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "3a32f947d415430aea45576a2e8417c7f3034fd67d651154e325a46830fd1750",
+          "filesize": 10930392,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "f07bfe25d629da170270766421a75144e11e179e139b636ea7cd5afdd5178aca",
+          "filesize": 10930339,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 676.598005
+    },
+    {
+      "id": "french17",
+      "title": "Lesson 17",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "5138fd11c5ea6eb0bbd0c088b20b8655a5fcf26d974878eac80e7b68c6b91367",
+          "filesize": 5456860,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "16853b16560ab2d32338de327ff880b12440c9b7a336a5c2bdf5a563b8111ed3",
+          "filesize": 10613501,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "9a38dd550d617d031307160be0c35b0a6be816219e6a8d1cf98d5f0eeba1e577",
+          "filesize": 10613448,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 656.98
+    },
+    {
+      "id": "french18",
+      "title": "Lesson 18",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "824c85572d5c364e0175318f67f6dfa036b6f9525845185f271346501b991a0a",
+          "filesize": 6818229,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "40bb9eb0c759c7a3b2f4bb1e0b24b62698ce5756b45bb05fec3815c3b963a6f1",
+          "filesize": 13265100,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "decc1d2c05373c444e13611bb6a525a51b65bae0d82848dc0a556af2ecf1ff92",
+          "filesize": 13265047,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 821.133991
+    },
+    {
+      "id": "french19",
+      "title": "Lesson 19",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "eded4c735968b24916953329efc5c198fcd221ed29f7944f041a4797363bb521",
+          "filesize": 4312332,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "f299fecaeecae624adea90703d475fd97b4e1adc4fb7d811a83b2c6599b00a5a",
+          "filesize": 8365290,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "5f44c80f9f2e27ec6474cfc2fba9694125fba4ea040b7dd719c72a81934735d9",
+          "filesize": 8365237,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 517.8
+    },
+    {
+      "id": "french20",
+      "title": "Lesson 20",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "f42781a9d60b2084b1da3727b89fb777d009bc005f675d744fc520408228469e",
+          "filesize": 3166878,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "5b303b012212a3b3b667267a8cfe6f02d11861e9b51bf926a31176f5da05542c",
+          "filesize": 6145355,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "bd8679aaa1e3c7e6c028aacf85d5feaed08249640ce8b1f668f32c134897cb1a",
+          "filesize": 6145302,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 380.37
+    },
+    {
+      "id": "french21",
+      "title": "Lesson 21",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "142aba7703b66f17f2b2344b91d31987bcf49ba7673ae6511052ff76d83e2682",
+          "filesize": 5295203,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "ed3ca200c622f4edddf4ff219a4621db85b641570e2dc9504e26a3a01531a486",
+          "filesize": 10297450,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "8d4accb7789aad8b85364b1d3f7f988032407d0b2ad18d95bda635801eb95eb1",
+          "filesize": 10297397,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 637.413991
+    },
+    {
+      "id": "french22",
+      "title": "Lesson 22",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "73232c14daccd7d6c216d25c5a03c954632e6783ba11a6e7844cf8bbd4cb17e6",
+          "filesize": 6065549,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "314630d1666c9a2b4fc2d808bd0c43d0a84675853c939aac7a9df5dd2af14b06",
+          "filesize": 11794147,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "ea8a9f9be682043783ced549bcedb737eb6b53057e5c283f71ec2d2ae52d3193",
+          "filesize": 11794094,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 730.070998
+    },
+    {
+      "id": "french23",
+      "title": "Lesson 23",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "e5d2efdf513b3d7900ad4dd36d4c85bac35d2bee1b88d0b47ba262d0a5569dd7",
+          "filesize": 3932186,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "4c51db2ba5f79db647f9ea488b3b9ce4660ea85fa2c4998d288d1b3183c1e732",
+          "filesize": 7636989,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "75a57ea64b21844cda0acdd71c26b08115adee674ca13cd6ac915a375e9ac5a1",
+          "filesize": 7636936,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 472.711995
+    },
+    {
+      "id": "french24",
+      "title": "Lesson 24",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "88650bc46edb2d7418d114bd640dfa7ffcfd9ea3a2ae2d8356d6c6fed78fe366",
+          "filesize": 3326563,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "8102f56dc0f55147c126bfa435a79cb1b97bc6112b1b98a1ed8910d18b99bb92",
+          "filesize": 6457187,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "c51e4dd83d4d97363e9fbda2eb41999aaaa37e4786d8f9b3c106331cb9f28bf7",
+          "filesize": 6457134,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 399.673991
+    },
+    {
+      "id": "french25",
+      "title": "Lesson 25",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "15e55cfa561773a963b2af124b60e20a5b2066ec0c94fd20af5e9b36a9dad373",
+          "filesize": 6171631,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "53ab54c4c3e53b34eba1d53906fc110666fb4e17d9b508172d889edc248b1831",
+          "filesize": 11962930,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "21bff148cd11cc9d145b4efc1979bcc0871d625bf01b47b4e1bfeda7a31d4e5f",
+          "filesize": 11962877,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 740.52
+    },
+    {
+      "id": "french26",
+      "title": "Lesson 26",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "d9f2d61e1f6b0cbc8a567821af16b7b8877fca5bca7d8e27ced2fef1cb991d34",
+          "filesize": 3938836,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "385a32de62be977bbdbad35508ccab2deaf926d853687606613250ada53aeb42",
+          "filesize": 7665260,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "d5cf05497b0e157dfd647d95b6cf6068ffe9279793d336c9a2dd11256b93b8c0",
+          "filesize": 7665207,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 474.462993
+    },
+    {
+      "id": "french27",
+      "title": "Lesson 27",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "717fb8559bb94d4916caa8e4881c01b169d0a21872ce280760e30c2708ce1bb1",
+          "filesize": 3246004,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "2d75b10152faa2740ad96561881fd0f542f1aae6d68667937c1609f913e4d05c",
+          "filesize": 6315827,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "290c9a25aca14a7f86e66c33c0256931dd84c7861850c6dbfd15fd282dab3ddf",
+          "filesize": 6315774,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 390.922993
+    },
+    {
+      "id": "french28",
+      "title": "Lesson 28",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "7a22ec1c838665d22f1739d979a424feaaa61e9779d27d47696175c0e3855784",
+          "filesize": 4974571,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "ec82468e40bd19259bef82bc92653eea2c7c8fff52d279a368e45834c9e05eb8",
+          "filesize": 9679279,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "4a9771be6f83441ccbd9e953506391650c78a29557d8beef2b19ec8861c01005",
+          "filesize": 9679226,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 599.145011
+    },
+    {
+      "id": "french29",
+      "title": "Lesson 29",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "3dc92936fa768cce0adf859534998899ca7a45482cfc3b028ef656848c3a1b48",
+          "filesize": 4550249,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "faeaed848c06ee90c0f4dac4945d2d954fd8a404dae4d55d6eb0d5a833e0d18e",
+          "filesize": 8837467,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "7d978db66d7e809151c08484363cf32f672599f56a530bd66aa03f91345686e0",
+          "filesize": 8837414,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 547.030998
+    },
+    {
+      "id": "french30",
+      "title": "Lesson 30",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "c69d38875638ec790df0f572c05130411346723eed7c0246e3c044f97ff4b9f8",
+          "filesize": 3801420,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "bb84200cc41b19ce57d4e4f6be25525c5ee96d32a3bc9c3bcb4163454dc4deb0",
+          "filesize": 7404485,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "466d80e79382518f87b977743703821fd7f4c5532ef1f5e531d60e1dd5d61f35",
+          "filesize": 7404432,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 458.319002
+    },
+    {
+      "id": "french31",
+      "title": "Lesson 31",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "6129d91241c85d1697aa3ef6015c8618e6eb8cb668f41e2801274d95a141310d",
+          "filesize": 4272962,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "9159e8d03d144110ed56cda6067a8f75bb4bd37dfdb701263b7248041a652f05",
+          "filesize": 8300731,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "0ccbe02605e479216822675c352e78823462983b92400a293942ef8d5be0deae",
+          "filesize": 8300678,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 513.802993
+    },
+    {
+      "id": "french32",
+      "title": "Lesson 32",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "9af390a4c359394ee07ae277ba02881f17040602e6e2b074fb2e014eac3978f9",
+          "filesize": 4450048,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "98e83be0cab68e5eb9cc27d746e352cfbbd39f82b3bfbb08ccce86ce6e7ee978",
+          "filesize": 8659400,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "b07e8491f9df5123396bc5f83c43f7d56d0b7060d919cd622a931f96c80d3fd9",
+          "filesize": 8659347,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 536.007007
+    },
+    {
+      "id": "french33",
+      "title": "Lesson 33",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "846ca1c3e0152336ae6f5941931ff46c4b1dfe0912989baab4db9cbb64106a1b",
+          "filesize": 7147917,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "640509912c69013d6a47a632a2b98cb3c50261c63dc4d9040fb68164555015b0",
+          "filesize": 13914078,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "f365b937437bb47cbda2c1f0c4638060c7e7958f347404a48005c3fa352e3c12",
+          "filesize": 13914025,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 861.31
+    },
+    {
+      "id": "french34",
+      "title": "Lesson 34",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "492874134d840a5ace003691b1c65ac2b4a937cbe54ab173c0d300da1c030ae6",
+          "filesize": 5108936,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "ae5a43bfa014e981871bdad97d07cf8881d30b092729bd97e3a218d44974f3be",
+          "filesize": 9959038,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "7b483479454cfc179f7c6a5f696c0b2146798a1ef9c0fe0148f2d583b10b5e31",
+          "filesize": 9958985,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 616.463991
+    },
+    {
+      "id": "french35",
+      "title": "Lesson 35",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "d1a8755bfcafab9c347e5cdcbef3710fcd41c0350b88ea874444c838da067f49",
+          "filesize": 4269115,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "5609c80599d840a12a85a30a36a067c691ae2fa2652435621f7ecc63e9f51b95",
+          "filesize": 8315077,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "be2cdf2fe23717b897b75cba08bf8901eba50c5a317506fd7d7e82868676fe31",
+          "filesize": 8315024,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 514.690998
+    },
+    {
+      "id": "french36",
+      "title": "Lesson 36",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "9e95ffb106478c6bcb29bbedafa42937be80be7dd20fd626338e42086cc8a37a",
+          "filesize": 4285534,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "ba39271534951fdf59b01053128de117b21775c5470c4bcb005aa0dc823acba0",
+          "filesize": 8339129,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "ad2129aa56b77f44918b01dfe0af84ecf8ce7ffbfaff96a0db72c7dde6491961",
+          "filesize": 8339076,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 516.18
+    },
+    {
+      "id": "french37",
+      "title": "Lesson 37",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "7623be1ed9768c43e7c8dc4532021d734dc89e299dce32ae60fc587b34148915",
+          "filesize": 6286968,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "b162d4eeb4f0d4cff9b8aa4b7381b196de2c2b56fcc413d2e16cbde51ca39c92",
+          "filesize": 12267163,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "60f092842afc18c63dda928fe2560c18106f331fabc98cc0e2e2ea11c9c16df6",
+          "filesize": 12267110,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 759.353991
+    },
+    {
+      "id": "french38",
+      "title": "Lesson 38",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "65b370b7e3ff9754ffbaaccede06e8480bb6ab6c140834f014719cf2c9969b1c",
+          "filesize": 5848930,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "98e13d25aaf34ad0c757b7583620e56872042c3793172c62386bcb9881a30562",
+          "filesize": 11419865,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "1751d171b51aefec0a6e478cc07f46174acfa303c573539ac87bace9457f8e8e",
+          "filesize": 11419812,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 706.9
+    },
+    {
+      "id": "french39",
+      "title": "Lesson 39",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "7e1389f2727d40e804d793a1378617c017a4d63fbdbd430e862e8cbcabdb4389",
+          "filesize": 6155541,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "cd0812e6c4dfb86423a723ea422bef25a9d8d4baac47f5a8b5d1217c7b1ba663",
+          "filesize": 12012722,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "8deb3a8a578a3e72f331e7f836bc3571af4a1b7ceec38dca27e890aea5b9366b",
+          "filesize": 12012669,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 743.601995
+    },
+    {
+      "id": "french40",
+      "title": "Lesson 40",
+      "variants": {
+        "lq": {
+          "_type": "file",
+          "object": "5a12a65a88a53101e260ba6668c6ac4ff1185e79aa271bd723268d1ef6168b16",
+          "filesize": 7888122,
+          "mimeType": "video/mp4"
+        },
+        "hq": {
+          "_type": "file",
+          "object": "6ae42b5c58c81ce125697340c4280ea0b36a2fcd582c73bcb73cf5ccd6531b9f",
+          "filesize": 15367309,
+          "mimeType": "video/mp4"
+        },
+        "hq-mov": {
+          "_type": "file",
+          "object": "56cf427f2e470053db1e4a22ac9664617ffc7cd1b406c9ab43bd9325649f0487",
+          "filesize": 15367256,
+          "mimeType": "video/quicktime"
+        }
+      },
+      "duration": 951.276009
+    }
+  ]
+}

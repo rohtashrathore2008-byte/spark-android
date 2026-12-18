@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.spark.lang.core.domain.AnswerNormalizer
+import app.spark.lang.core.domain.Lang
 import app.spark.lang.core.domain.PassageItem
 import app.spark.lang.data.user.FsrsEntity
 import app.spark.lang.ui.theme.AtkinsonFontFamily
@@ -45,8 +46,11 @@ fun PassageReaderScreen(
     readerState: ReaderUiState,
     knownWords: Set<String>,
     fsrsCards: List<FsrsEntity>,
+    showJpFurigana: Boolean,
     onBack: () -> Unit,
     onPlayPassage: (Boolean) -> Unit,
+    onPlayBroadcastAudio: () -> Unit,
+    onToggleFurigana: () -> Unit,
     onLookupPhrase: (String, String?) -> Unit,
     onDismissLookup: () -> Unit,
     onAddToReview: () -> Unit,
@@ -54,6 +58,7 @@ fun PassageReaderScreen(
     onAnswerQuestion: (Int, Int) -> Unit,
 ) {
     val c = LocalSparkColors.current
+    val linesToShow = if (readerState.displayLines.isNotEmpty()) readerState.displayLines else passage.lines
     val knownPct = remember(passage.id, knownWords) {
         AnswerNormalizer.computeComprehensionPct(passage.lang, passage.lines, knownWords)
     }
@@ -80,12 +85,31 @@ fun PassageReaderScreen(
                 color = c.stone,
                 modifier = Modifier.clickable { onBack() },
             )
-            Text(
-                text = "${passage.level} · $knownPct% known to you",
-                fontFamily = AtkinsonFontFamily,
-                fontSize = 12.5.sp,
-                color = if (knownPct >= 70) c.jade else c.stone,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (passage.lang == Lang.JP) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(if (showJpFurigana) c.sheet else Color.Transparent)
+                            .border(1.dp, if (showJpFurigana) c.peri else c.line, RoundedCornerShape(99.dp))
+                            .clickable { onToggleFurigana() }
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = if (showJpFurigana) "あ Furigana: On" else "あ Furigana: Off",
+                            fontFamily = AtkinsonFontFamily,
+                            fontSize = 11.5.sp,
+                            color = if (showJpFurigana) c.peri else c.stone,
+                        )
+                    }
+                }
+                Text(
+                    text = "${passage.level} · $knownPct% known",
+                    fontFamily = AtkinsonFontFamily,
+                    fontSize = 12.5.sp,
+                    color = if (knownPct >= 70) c.jade else c.stone,
+                )
+            }
         }
 
         Column(
@@ -112,10 +136,33 @@ fun PassageReaderScreen(
             )
             Spacer(Modifier.height(16.dp))
 
-            // Clean Literata prose lines (tap any line to hear it aloud)
-            passage.lines.forEach { ln ->
+            // Clean Literata prose lines (tap French words or lines to look up & hear)
+            linesToShow.forEach { ln ->
                 if (ln.isBlank()) {
                     Spacer(Modifier.height(10.dp))
+                } else if (passage.lang == Lang.FR) {
+                    val words = ln.split(Regex("(?<=\\s)|(?=\\s)")).filter { it.isNotEmpty() }
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                    ) {
+                        words.forEach { tok ->
+                            val clean = tok.trim()
+                            Text(
+                                text = tok,
+                                fontFamily = LiterataFontFamily,
+                                fontSize = 17.5.sp,
+                                lineHeight = 29.sp,
+                                color = c.ink,
+                                modifier = if (clean.isNotEmpty()) {
+                                    Modifier.clickable { onLookupPhrase(clean, passage.glossary[clean.lowercase()]) }
+                                } else {
+                                    Modifier
+                                },
+                            )
+                        }
+                    }
                 } else {
                     Text(
                         text = ln,
@@ -321,15 +368,25 @@ fun PassageReaderScreen(
                 color = c.ink,
                 modifier = Modifier.clickable { onPlayPassage(false) },
             )
+            if (!readerState.externalAudioUrl.isNullOrBlank()) {
+                Text(
+                    text = "🎧 Broadcast",
+                    fontFamily = AtkinsonFontFamily,
+                    fontSize = 13.5.sp,
+                    color = c.jade,
+                    modifier = Modifier.clickable { onPlayBroadcastAudio() },
+                )
+            } else {
+                Text(
+                    text = "0.75× slow",
+                    fontFamily = AtkinsonFontFamily,
+                    fontSize = 13.5.sp,
+                    color = c.amber,
+                    modifier = Modifier.clickable { onPlayPassage(true) },
+                )
+            }
             Text(
-                text = "0.75× slow",
-                fontFamily = AtkinsonFontFamily,
-                fontSize = 13.5.sp,
-                color = c.amber,
-                modifier = Modifier.clickable { onPlayPassage(true) },
-            )
-            Text(
-                text = if (readerState.showTranslation) "Hide English" else "Translation",
+                text = if (readerState.showTranslation) "Hide Info" else if (passage.translation.startsWith("Source:")) "Source" else "Translation",
                 fontFamily = AtkinsonFontFamily,
                 fontSize = 13.5.sp,
                 color = c.stone,

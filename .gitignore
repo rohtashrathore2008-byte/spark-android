@@ -2,6 +2,8 @@
 .kotlin/
 build/
 **/build/
+**/__pycache__/
+*.pyc
 local.properties
 .idea/
 *.iml

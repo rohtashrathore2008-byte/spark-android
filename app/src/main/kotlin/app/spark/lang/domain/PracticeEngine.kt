@@ -4,8 +4,11 @@ import app.spark.lang.core.domain.AnswerNormalizer
 import app.spark.lang.core.domain.DrillCard
 import app.spark.lang.core.domain.FsrsCard
 import app.spark.lang.core.domain.FsrsScheduler
+import app.spark.lang.core.domain.GuidedUnit
 import app.spark.lang.core.domain.Lang
+import app.spark.lang.core.domain.LtTrackItem
 import app.spark.lang.core.domain.MemoryBand
+import app.spark.lang.core.domain.PoolScope
 import app.spark.lang.core.domain.PracticeKind
 import app.spark.lang.core.domain.PromptStyle
 import app.spark.lang.core.domain.Rating
@@ -73,12 +76,13 @@ class PracticeEngine @Inject constructor(
         level: String,
         kind: PracticeKind,
         count: Int = 10,
+        scope: PoolScope = PoolScope.STRICT_UNLOCKED,
         random: Random = Random.Default,
     ): List<DrillCard> {
         return when (kind) {
-            PracticeKind.TODAY_MIX -> buildTodayMix(lang, level, count, random)
-            PracticeKind.I_PLUS_ONE -> buildIPlusOneSentences(lang, level, count, listeningOnly = false, random = random)
-            PracticeKind.LISTENING -> buildIPlusOneSentences(lang, level, count, listeningOnly = true, random = random)
+            PracticeKind.TODAY_MIX -> buildTodayMix(lang, level, count, scope, random)
+            PracticeKind.I_PLUS_ONE -> buildIPlusOneSentences(lang, level, count, listeningOnly = false, scope = scope, random = random)
+            PracticeKind.LISTENING -> buildIPlusOneSentences(lang, level, count, listeningOnly = true, scope = scope, random = random)
             PracticeKind.GRAMMAR_CLOZE -> if (lang == Lang.FR) {
                 buildFrCloze(level, count, random)
             } else {
@@ -91,72 +95,255 @@ class PracticeEngine @Inject constructor(
             }
             PracticeKind.VOCAB -> buildVocabInContext(lang, level, count, random)
             PracticeKind.STAGE0 -> buildStage0(lang, count, random)
+            PracticeKind.SPEAKING -> buildSpeakingDrill(lang, level, count, scope, random)
+            PracticeKind.CHECKPOINT -> buildLevelCheckpoint(lang, level, count, random)
+            PracticeKind.HANDWRITING -> emptyList()
         }
     }
 
-    private suspend fun buildTodayMix(lang: Lang, level: String, count: Int, random: Random): List<DrillCard> {
+    suspend fun getUnlockedTokenSet(lang: Lang): Set<String> {
+        val out = mutableSetOf<String>()
+        val fsrs = fsrsDao.getAllForLang(lang.code)
+        for (c in fsrs) {
+            if (MemoryBand.fromStability(c.stability) != MemoryBand.NEW || c.reps > 0) {
+                val raw = c.itemKey.substringAfter(":").lowercase().trim()
+                if (raw.isNotBlank()) {
+                    out.add(raw)
+                    if (lang == Lang.FR) out.add(AnswerNormalizer.normalizeFrench(raw))
+                }
+            }
+        }
+        val doneIds = stepDao.getCompletedIds(lang.code).toSet()
+        if (doneIds.isNotEmpty()) {
+            for (u in contentDb.getGuidedUnits(lang)) {
+                if (u.id in doneIds) {
+                    for (b in u.bricks) {
+                        for (t in b.tokens) {
+                            val clean = t.lowercase().trim()
+                            out.add(clean)
+                            if (lang == Lang.FR) out.add(AnswerNormalizer.normalizeFrench(clean))
+                        }
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    private suspend fun buildTodayMix(
+        lang: Lang,
+        level: String,
+        count: Int,
+        scope: PoolScope,
+        random: Random,
+    ): List<DrillCard> {
         val result = mutableListOf<DrillCard>()
         val nowMs = System.currentTimeMillis()
         val dueEntities = fsrsDao.getDue(lang.code, nowMs, limit = 6)
+        val allUnits = contentDb.getGuidedUnits(lang)
+        val doneIds = stepDao.getCompletedIds(lang.code).toSet()
+        val unlocked = getUnlockedTokenSet(lang)
+        val studiedUnits = allUnits.filter { it.id in doneIds }.ifEmpty { listOfNotNull(allUnits.firstOrNull()) }
 
-        // Blend Stage 0 Hiragana early on if JP N5 and user knows < 15 kana
-        if (lang == Lang.JP && level == "N5") {
-            val allJp = fsrsDao.getAllForLang("jp")
-            val kanaLearned = allJp.count { it.category == "kana" && it.stability >= 3.0 }
-            if (kanaLearned < 15) {
-                result.addAll(buildStage0(Lang.JP, 3, random))
-            }
-        }
-
-        // Convert due FSRS cards into contextual cards when possible
+        // Convert due FSRS cards into progressive cards when possible
         for (due in dueEntities) {
-            if (result.size >= 6) break
-            val card = buildCardForDueEntity(lang, due, random)
+            if (result.size >= 5) break
+            val card = buildCardForDueEntity(lang, due, unlocked, studiedUnits, random)
             if (card != null && result.none { it.itemKey == card.itemKey }) {
                 result.add(card)
             }
         }
 
-        val remaining = (count - result.size).coerceAtLeast(0)
-        if (remaining > 0) {
-            val sentCount = (remaining * 0.5).toInt().coerceAtLeast(1)
-            val gramCount = (remaining - sentCount).coerceAtLeast(0)
-            result.addAll(buildIPlusOneSentences(lang, level, sentCount, listeningOnly = false, random = random))
-            if (gramCount > 0) {
-                result.addAll(buildSprint(lang, level, PracticeKind.GRAMMAR_CLOZE, gramCount, random))
+        // Add progressive active builds from unlocked guided units (or Unit 1 on Day 1)
+        val buildPool = studiedUnits.flatMap { u -> u.builds.map { u to it } }.shuffled(random)
+        for ((u, item) in buildPool) {
+            if (result.size >= count - 3) break
+            val card = buildCardFromUnitItem(u, item, progressive = true, random = random)
+            if (result.none { it.id == card.id || it.targetLanguagePrompt == card.targetLanguagePrompt }) {
+                result.add(card)
             }
         }
 
-        if (result.size < count) {
-            result.addAll(buildVocabInContext(lang, level, count - result.size, random))
+        // Strict i+1 mining (only sentences with <= 1 untaught word in STRICT_UNLOCKED)
+        val remaining = (count - result.size).coerceAtLeast(0)
+        if (remaining > 0) {
+            result.addAll(
+                buildIPlusOneSentences(
+                    lang = lang,
+                    level = level,
+                    count = remaining,
+                    listeningOnly = false,
+                    scope = scope,
+                    random = random,
+                )
+            )
         }
+
+        // Top up safely from studied units' bricks (NEVER leak untaught Tatoeba in STRICT_UNLOCKED)
+        if (result.size < count) {
+            for (u in studiedUnits.shuffled(random)) {
+                for (b in u.bricks.shuffled(random)) {
+                    if (result.size >= count) break
+                    val dists = u.bricks.filter { it.meaning != b.meaning }.map { it.meaning }.distinct().shuffled(random).take(2)
+                    if (dists.size < 2) continue
+                    val key = "${lang.code}:${b.tokens.firstOrNull() ?: b.display}"
+                    if (result.any { it.itemKey == key }) continue
+                    result.add(
+                        DrillCard(
+                            id = "brk_${u.id}_${b.display}_${random.nextInt(10000)}",
+                            itemKey = key,
+                            lang = lang,
+                            level = if (u.level == "Stage0") lang.levels.first() else u.level,
+                            tag = "${u.level} · Unit ${u.ord} Brick",
+                            headline = "What does this unlocked item mean?",
+                            targetLanguagePrompt = b.display,
+                            supportingNote = if (b.literal.isNotBlank()) b.literal else null,
+                            audioText = b.audioText,
+                            tatoebaAudioId = null,
+                            hint = if (lang == Lang.FR) b.reading else "Tap Hear to listen.",
+                            explanation = "${b.display} (${b.reading}) = ${b.meaning}",
+                            style = AnswerNormalizer.shuffledChoice(b.meaning, dists, random),
+                            trackWords = b.tokens.take(2),
+                            segments = listOf(b.display),
+                            glossMap = mapOf(b.display to "${b.reading} · ${b.meaning}"),
+                        )
+                    )
+                }
+            }
+        }
+
         return result.distinctBy { it.id }.take(count)
     }
 
-    private suspend fun buildCardForDueEntity(lang: Lang, due: FsrsEntity, random: Random): DrillCard? {
-        val rawWord = due.itemKey.substringAfter(":", "")
+    private suspend fun buildCardForDueEntity(
+        lang: Lang,
+        due: FsrsEntity,
+        unlocked: Set<String>,
+        studiedUnits: List<GuidedUnit>,
+        random: Random,
+    ): DrillCard? {
+        val rawWord = due.itemKey.substringAfter(":", "").trim()
         if (rawWord.isBlank()) return null
-        val lvl = due.level.ifBlank { if (lang == Lang.FR) "A1" else "N5" }
-        val ex = contentDb.findExampleSentenceForWord(lang, lvl, rawWord) ?: return null
-        val pool = contentDb.sampleSentences(lang, lvl, limit = 30)
-        val dists = pool.map { it.eng }.filter { it.isNotBlank() && it != ex.eng }.distinct().take(2)
-        if (dists.size < 2) return null
 
+        // Prefer matching a build from studied guided units so due reviews progress to WordTiles / TextInput!
+        val matchingUnitBuild = studiedUnits.firstNotNullOfOrNull { u ->
+            u.builds.firstOrNull { b ->
+                b.tokens.any { it.equals(rawWord, ignoreCase = true) } ||
+                    b.target.contains(rawWord, ignoreCase = true)
+            }?.let { u to it }
+        }
+        if (matchingUnitBuild != null) {
+            val (u, item) = matchingUnitBuild
+            val useText = due.stability >= 10.0
+            val useTiles = due.stability >= 1.5
+            val style = when {
+                useText -> PromptStyle.TextInput(item.accepted, "Type in ${lang.displayName}...")
+                useTiles -> PromptStyle.WordTiles(item.tokens, item.distractors, item.accepted)
+                else -> PromptStyle.WordTiles(item.tokens, emptyList(), item.accepted)
+            }
+            return DrillCard(
+                id = "due_u_${due.itemKey}_${random.nextInt(10000)}",
+                itemKey = due.itemKey,
+                lang = lang,
+                level = due.level.ifBlank { lang.levels.first() },
+                tag = "FSRS Review · Unit ${u.ord}",
+                headline = item.promptEn,
+                targetLanguagePrompt = null,
+                supportingNote = if (useText) "Recall from memory" else "Assemble the phrase",
+                audioText = item.target,
+                tatoebaAudioId = null,
+                hint = item.hint,
+                explanation = "${item.target}\n${item.explanation}",
+                style = style,
+                trackWords = listOf(rawWord),
+                glossMap = item.gloss,
+            )
+        }
+
+        val lvl = due.level.ifBlank { if (lang == Lang.FR) "A1" else "N5" }
+        val ex = contentDb.findExampleSentenceForWord(lang, lvl, rawWord)
+        if (ex != null && countUnknownTokens(lang, ex.text, unlocked) <= 1) {
+            val pool = contentDb.sampleSentences(lang, lvl, limit = 30)
+            val dists = pool.map { it.eng }.filter { it.isNotBlank() && it != ex.eng }.distinct().take(2)
+            if (dists.size >= 2) {
+                val (segs, gMap) = buildGlossMap(lang, ex.text)
+                return DrillCard(
+                    id = "due_${due.itemKey}_${random.nextInt(10000)}",
+                    itemKey = due.itemKey,
+                    lang = lang,
+                    level = lvl,
+                    tag = "FSRS Review · $lvl",
+                    headline = "Recall this in context",
+                    targetLanguagePrompt = ex.text,
+                    supportingNote = "Target item: $rawWord (tap any word to peek)",
+                    audioText = ex.text,
+                    tatoebaAudioId = ex.audioId,
+                    hint = "Seen ${due.reps} time(s) before.",
+                    explanation = "${ex.text} -> ${ex.eng}",
+                    style = AnswerNormalizer.shuffledChoice(ex.eng, dists, random),
+                    trackWords = listOf(rawWord),
+                    segments = segs,
+                    glossMap = gMap,
+                )
+            }
+        }
+
+        // Safe brick fallback from content dictionary
+        val gloss = contentDb.lookupWordGloss(lang, rawWord) ?: return null
+        val meaning = gloss.substringAfter("— ").substringBeforeLast(" (").trim().ifBlank { gloss }
+        val poolV = contentDb.sampleVocab(lang, lvl, limit = 30)
+        val dists = poolV.map { it.meaning.split(";", ",").first().trim() }
+            .filter { it.isNotBlank() && !it.equals(meaning, true) && it.length <= 44 }
+            .distinct().shuffled(random).take(2)
+        if (dists.size < 2) return null
         return DrillCard(
-            id = "due_${due.itemKey}_${random.nextInt(10000)}",
+            id = "due_v_${due.itemKey}_${random.nextInt(10000)}",
             itemKey = due.itemKey,
             lang = lang,
             level = lvl,
             tag = "FSRS Review · $lvl",
-            headline = "Recall this in context",
-            targetLanguagePrompt = ex.text,
-            supportingNote = "Target item: $rawWord",
-            audioText = ex.text,
-            tatoebaAudioId = ex.audioId,
-            hint = "Seen ${due.reps} time(s) before.",
-            explanation = "${ex.text} -> ${ex.eng}",
-            style = AnswerNormalizer.shuffledChoice(ex.eng, dists, random),
+            headline = "Recall meaning",
+            targetLanguagePrompt = rawWord,
+            supportingNote = "Tap word to peek reading",
+            audioText = rawWord,
+            tatoebaAudioId = null,
+            hint = gloss,
+            explanation = gloss,
+            style = AnswerNormalizer.shuffledChoice(meaning, dists, random),
             trackWords = listOf(rawWord),
+            segments = listOf(rawWord),
+            glossMap = mapOf(rawWord to gloss),
+        )
+    }
+
+    private fun buildCardFromUnitItem(
+        unit: GuidedUnit,
+        item: app.spark.lang.core.domain.LessonBuildItem,
+        progressive: Boolean,
+        random: Random,
+    ): DrillCard {
+        val style = if (!progressive || item.kind == "tiles") {
+            PromptStyle.WordTiles(item.tokens, item.distractors, item.accepted)
+        } else {
+            PromptStyle.TextInput(item.accepted, "Type in ${unit.lang.displayName}...")
+        }
+        val keyTok = item.tokens.firstOrNull()?.lowercase() ?: item.target.take(12)
+        return DrillCard(
+            id = "ub_${unit.id}_${item.target.hashCode()}_${random.nextInt(10000)}",
+            itemKey = "${unit.lang.code}:$keyTok",
+            lang = unit.lang,
+            level = if (unit.level == "Stage0") unit.lang.levels.first() else unit.level,
+            tag = "Unit ${unit.ord} · Active Build",
+            headline = item.promptEn,
+            targetLanguagePrompt = null,
+            supportingNote = if (style is PromptStyle.WordTiles) "Tap tiles in order" else "Type from memory",
+            audioText = item.target,
+            tatoebaAudioId = null,
+            hint = item.hint,
+            explanation = "${item.target}\n${item.explanation}",
+            style = style,
+            trackWords = item.tokens.take(3),
+            glossMap = item.gloss,
         )
     }
 
@@ -165,45 +352,39 @@ class PracticeEngine @Inject constructor(
         level: String,
         count: Int,
         listeningOnly: Boolean,
+        scope: PoolScope = PoolScope.STRICT_UNLOCKED,
         random: Random,
     ): List<DrillCard> {
-        val allUser = fsrsDao.getAllForLang(lang.code)
-        val knownTokens = allUser
-            .filter { MemoryBand.fromStability(it.stability) != MemoryBand.NEW }
-            .map { it.itemKey.substringAfter(":").lowercase() }
-            .toSet()
-
+        val unlocked = getUnlockedTokenSet(lang)
         val candidates = contentDb.sampleSentences(
             lang = lang,
             level = level,
-            limit = 180,
+            limit = if (scope == PoolScope.STRICT_UNLOCKED) 400 else 180,
             requireAudio = listeningOnly,
         ).ifEmpty {
-            contentDb.sampleSentences(lang = lang, level = level, limit = 180, requireAudio = false)
+            contentDb.sampleSentences(lang = lang, level = level, limit = 240, requireAudio = false)
         }
         if (candidates.size < 3) return emptyList()
 
-        // Rank sentences toward i+1 (most tokens already familiar, concise length)
-        val scored = candidates.sortedByDescending { s ->
-            if (lang == Lang.FR) {
-                val toks = AnswerNormalizer.tokenizeFrenchWords(s.text)
-                if (toks.isEmpty()) -100 else {
-                    val unknown = toks.count { AnswerNormalizer.normalizeFrench(it) !in knownTokens && it !in knownTokens }
-                    when {
-                        unknown == 1 -> 100
-                        unknown in 2..3 -> 60 - unknown * 5
-                        else -> 20 - s.text.length / 6
-                    }
+        val withUnknowns = candidates.map { s ->
+            s to countUnknownTokens(lang, s.text, unlocked)
+        }
+        val eligible = if (scope == PoolScope.STRICT_UNLOCKED) {
+            withUnknowns.filter { it.second <= 1 }.sortedBy { it.second }.map { it.first }
+        } else {
+            withUnknowns.sortedBy {
+                when (it.second) {
+                    1 -> 0
+                    0 -> 1
+                    else -> it.second
                 }
-            } else {
-                20 - kotlin.math.abs(s.text.length - 12)
-            }
+            }.map { it.first }
         }
 
         val distractorPool = candidates.map { it.eng }.filter { it.isNotBlank() }.distinct()
         val cards = mutableListOf<DrillCard>()
 
-        for ((idx, s) in scored.take(count * 3).withIndex()) {
+        for ((idx, s) in eligible.take(count * 3).withIndex()) {
             if (cards.size >= count) break
             val dists = distractorPool.filter { it != s.eng }.shuffled(random).take(2)
             if (dists.size < 2) continue
@@ -215,6 +396,7 @@ class PracticeEngine @Inject constructor(
             }
 
             val isListeningCard = listeningOnly || (s.audioId != null && idx % 3 == 2)
+            val (segs, gMap) = buildGlossMap(lang, s.text)
             cards.add(
                 DrillCard(
                     id = "s_${s.id}_${random.nextInt(10000)}",
@@ -224,17 +406,175 @@ class PracticeEngine @Inject constructor(
                     tag = if (isListeningCard) "$level · Listening" else "$level · i+1 Sentence",
                     headline = if (isListeningCard) "Listen and choose the meaning" else "What does this sentence mean?",
                     targetLanguagePrompt = if (isListeningCard) null else s.text,
-                    supportingNote = if (isListeningCard) "Tap Hear if you want to replay at 0.75×." else null,
+                    supportingNote = if (isListeningCard) "Tap Hear to replay at 0.75×." else "Tap any word to peek gloss",
                     audioText = s.text,
                     tatoebaAudioId = s.audioId,
-                    hint = if (isListeningCard) "Reveal text or replay slower at 0.75×." else "Focus on the core verb and particles.",
+                    hint = if (isListeningCard) "Reveal text or replay slower at 0.75×." else "Tap unfamiliar words above to inspect meaning.",
                     explanation = "${s.text}\n${s.eng}",
                     style = AnswerNormalizer.shuffledChoice(s.eng, dists, random),
                     trackWords = wordsToTrack,
+                    segments = segs,
+                    glossMap = gMap,
                 )
             )
         }
+
+        // Strict fallback when user hasn't unlocked enough vocab for Tatoeba yet
+        if (cards.isEmpty() && scope == PoolScope.STRICT_UNLOCKED) {
+            val allUnits = contentDb.getGuidedUnits(lang)
+            val doneIds = stepDao.getCompletedIds(lang.code).toSet()
+            val units = allUnits.filter { it.id in doneIds }.ifEmpty { listOfNotNull(allUnits.firstOrNull()) }
+            for (u in units) {
+                for (item in u.builds) {
+                    if (cards.size >= count) break
+                    cards.add(buildCardFromUnitItem(u, item, progressive = !listeningOnly, random = random))
+                }
+            }
+        }
         return cards
+    }
+
+    private fun countUnknownTokens(lang: Lang, text: String, unlocked: Set<String>): Int {
+        if (unlocked.isEmpty()) return 99
+        return if (lang == Lang.FR) {
+            val toks = AnswerNormalizer.tokenizeFrenchWords(text)
+            if (toks.isEmpty()) 99
+            else toks.count { t ->
+                val norm = AnswerNormalizer.normalizeFrench(t)
+                t.lowercase() !in unlocked && norm !in unlocked
+            }
+        } else {
+            // Check substrings / characters in JP against unlocked kana/kanji/words
+            val contentChars = text.filter { it in '\u3040'..'\u30ff' || it in '\u4e00'..'\u9fff' }
+            if (contentChars.isEmpty()) return 99
+            var covered = 0
+            for (u in unlocked) {
+                if (u.isNotBlank() && u in text) covered += u.length
+            }
+            val missing = (contentChars.length - covered).coerceAtLeast(0)
+            if (missing <= 2) 1 else missing
+        }
+    }
+
+    suspend fun buildGlossMap(lang: Lang, text: String): Pair<List<String>, Map<String, String>> {
+        val segs = if (lang == Lang.FR) {
+            text.split(Regex("\\s+")).filter { it.isNotBlank() }
+        } else {
+            Regex("[\\u4e00-\\u9fff]+|[\\u3040-\\u309f]+|[\\u30a0-\\u30ff]+|[0-9]+")
+                .findAll(text).map { it.value }.toList()
+        }
+        val gMap = mutableMapOf<String, String>()
+        for (s in segs.distinct().take(12)) {
+            val g = contentDb.lookupWordGloss(lang, s)
+            if (g != null) gMap[s] = g
+        }
+        return segs to gMap
+    }
+
+    suspend fun completeGuidedUnit(unit: GuidedUnit, secondsSpent: Int = 360) {
+        val nowMs = System.currentTimeMillis()
+        stepDao.markDone(StepCompletionEntity(stepId = unit.id, lang = unit.lang.code, completedEpochMs = nowMs))
+        val targetLvl = if (unit.level == "Stage0") unit.lang.levels.first() else unit.level
+        val toUpsert = mutableListOf<FsrsEntity>()
+        for (b in unit.bricks) {
+            val prim = (b.tokens.firstOrNull() ?: b.display).lowercase().trim()
+            val key = "${unit.lang.code}:$prim"
+            val existing = fsrsDao.get(key)?.toDomain()
+            if (existing == null || existing.stability < 3.0) {
+                val sched = FsrsScheduler.schedule(
+                    existing = existing,
+                    itemKey = key,
+                    lang = unit.lang.code,
+                    level = targetLvl,
+                    category = b.category,
+                    rating = Rating.GOOD,
+                    nowMs = nowMs,
+                )
+                toUpsert.add(FsrsEntity.fromDomain(sched))
+            }
+        }
+        if (toUpsert.isNotEmpty()) fsrsDao.upsertAll(toUpsert)
+
+        val today = LocalDate.now().toString()
+        val cur = activityDao.getByDate(today)
+        activityDao.upsert(
+            DailyActivityEntity(
+                dateIso = today,
+                itemsCompleted = (cur?.itemsCompleted ?: 0) + unit.bricks.size + unit.builds.size,
+                secondsSpent = (cur?.secondsSpent ?: 0) + secondsSpent,
+                frItems = (cur?.frItems ?: 0) + if (unit.lang == Lang.FR) unit.bricks.size else 0,
+                jpItems = (cur?.jpItems ?: 0) + if (unit.lang == Lang.JP) unit.bricks.size else 0,
+            )
+        )
+    }
+
+    suspend fun buildLtTrackSprint(track: LtTrackItem, random: Random = Random.Default): List<DrillCard> {
+        val cards = mutableListOf<DrillCard>()
+        for ((idx, d) in track.drills.withIndex()) {
+            val style = if (d.kind == "tiles") {
+                PromptStyle.WordTiles(d.tokens, d.distractors, d.accepted)
+            } else {
+                PromptStyle.TextInput(d.accepted, "Type the French sentence...")
+            }
+            cards.add(
+                DrillCard(
+                    id = "lt_${track.trackNum}_${idx}_${random.nextInt(10000)}",
+                    itemKey = "fr:${d.tokens.firstOrNull()?.lowercase() ?: track.id}",
+                    lang = Lang.FR,
+                    level = "A1",
+                    tag = "Language Transfer · Track ${track.trackNum}",
+                    headline = d.promptEn,
+                    targetLanguagePrompt = null,
+                    supportingNote = "Construct aloud using LT Track ${track.trackNum} logic",
+                    audioText = d.target,
+                    tatoebaAudioId = null,
+                    hint = d.hint,
+                    explanation = d.target,
+                    style = style,
+                    trackWords = d.tokens.take(3),
+                )
+            )
+        }
+        val linkedUnit = contentDb.getGuidedUnit(track.linkedUnitId)
+        if (linkedUnit != null) {
+            for (item in linkedUnit.builds) {
+                if (cards.size >= 8) break
+                if (cards.none { it.audioText == item.target }) {
+                    cards.add(buildCardFromUnitItem(linkedUnit, item, progressive = true, random = random))
+                }
+            }
+        }
+        return cards
+    }
+
+    suspend fun unlockBaselineForLevel(lang: Lang, targetLevel: String): Int {
+        val idx = lang.levels.indexOf(targetLevel)
+        if (idx <= 0) return 0
+        val priorLevels = lang.levels.subList(0, idx)
+        val rows = contentDb.getVocabUpToLevel(lang, priorLevels, limitPerLevel = 900)
+        val existingKeys = fsrsDao.getAllForLang(lang.code).map { it.itemKey }.toSet()
+        val nowMs = System.currentTimeMillis()
+        val batch = ArrayList<FsrsEntity>(rows.size)
+        for (v in rows) {
+            val k = "${lang.code}:${v.word.lowercase()}"
+            if (k in existingKeys) continue
+            batch.add(
+                FsrsEntity(
+                    itemKey = k,
+                    lang = lang.code,
+                    level = v.level,
+                    category = "assumed",
+                    stability = 21.0,
+                    difficulty = 4.0,
+                    reps = 1,
+                    lapses = 0,
+                    dueEpochMs = Long.MAX_VALUE,
+                    lastReviewEpochMs = nowMs,
+                )
+            )
+        }
+        if (batch.isNotEmpty()) fsrsDao.upsertAll(batch)
+        return batch.size
     }
 
     private suspend fun buildFrCloze(level: String, count: Int, random: Random): List<DrillCard> {
@@ -559,13 +899,149 @@ class PracticeEngine @Inject constructor(
         return cards
     }
 
+    private suspend fun buildSpeakingDrill(
+        lang: Lang,
+        level: String,
+        count: Int,
+        scope: PoolScope,
+        random: Random,
+    ): List<DrillCard> {
+        val cards = mutableListOf<DrillCard>()
+        val unlocked = getUnlockedTokenSet(lang)
+        val units = contentDb.getGuidedUnits(lang)
+        val levelUnits = units.filter { it.level == level }.ifEmpty { units.take(4) }
+        for (u in levelUnits.shuffled(random)) {
+            for (item in u.builds.shuffled(random)) {
+                if (cards.size >= count / 2) break
+                val keyTok = item.tokens.firstOrNull()?.lowercase() ?: item.target.take(10)
+                cards.add(
+                    DrillCard(
+                        id = "spk_u_${u.id}_${item.target.hashCode()}_${random.nextInt(10000)}",
+                        itemKey = "${lang.code}:$keyTok",
+                        lang = lang,
+                        level = if (u.level == "Stage0") lang.levels.first() else u.level,
+                        tag = "$level · Speak",
+                        headline = item.promptEn,
+                        targetLanguagePrompt = null,
+                        supportingNote = "Tap Speak to say it out loud (or type)",
+                        audioText = item.target,
+                        tatoebaAudioId = null,
+                        hint = "${item.target} (${item.hint})",
+                        explanation = "${item.target}\n${item.explanation}",
+                        style = PromptStyle.TextInput(item.accepted + item.target, "Speak or type in ${lang.displayName}…"),
+                        trackWords = item.tokens.take(3),
+                        glossMap = item.gloss,
+                    )
+                )
+            }
+        }
+
+        val sentLevel = if (level == "Stage0") lang.levels.first() else if (lang == Lang.JP && level == "N1") "N2" else level
+        val candidates = contentDb.sampleSentences(lang, sentLevel, limit = 240, requireAudio = false)
+            .filter { it.text.length in 6..58 && it.eng.isNotBlank() }
+        val filtered = if (scope == PoolScope.STRICT_UNLOCKED) {
+            candidates.filter { countUnknownTokens(lang, it.text, unlocked) <= 1 }
+                .ifEmpty { candidates.take(count) }
+        } else {
+            candidates
+        }
+        for (s in filtered.shuffled(random)) {
+            if (cards.size >= count) break
+            val (segs, gMap) = buildGlossMap(lang, s.text)
+            cards.add(
+                DrillCard(
+                    id = "spk_s_${s.id}_${random.nextInt(10000)}",
+                    itemKey = "${lang.code}:sent_${s.id}",
+                    lang = lang,
+                    level = sentLevel,
+                    tag = "$sentLevel · Speak",
+                    headline = s.eng,
+                    targetLanguagePrompt = null,
+                    supportingNote = "Tap Speak to say it in ${lang.displayName}",
+                    audioText = s.text,
+                    tatoebaAudioId = s.audioId,
+                    hint = s.text,
+                    explanation = "${s.text}\n${s.eng}",
+                    style = PromptStyle.TextInput(listOf(s.text), "Speak or type in ${lang.displayName}…"),
+                    trackWords = if (lang == Lang.FR) AnswerNormalizer.tokenizeFrenchWords(s.text).take(3) else listOf(s.text.take(6)),
+                    segments = segs,
+                    glossMap = gMap,
+                )
+            )
+        }
+        return cards.distinctBy { it.id }.take(count)
+    }
+
+    private suspend fun buildLevelCheckpoint(
+        lang: Lang,
+        level: String,
+        count: Int,
+        random: Random,
+    ): List<DrillCard> {
+        val bucket = (count / 4).coerceAtLeast(1)
+        val mixed = mutableListOf<DrillCard>()
+        mixed.addAll(buildVocabInContext(lang, level, bucket, random))
+        mixed.addAll(if (lang == Lang.FR) buildFrCloze(level, bucket, random) else buildJpParticles(level, bucket, random))
+        mixed.addAll(if (lang == Lang.FR) buildFrVerbs(level, bucket, random) else buildJpKanji(level, bucket, random))
+        mixed.addAll(buildIPlusOneSentences(lang, level, bucket, listeningOnly = true, scope = PoolScope.OPEN_SANDBOX, random = random))
+        if (mixed.size < count) {
+            mixed.addAll(
+                buildIPlusOneSentences(
+                    lang = lang,
+                    level = level,
+                    count = count - mixed.size,
+                    listeningOnly = false,
+                    scope = PoolScope.OPEN_SANDBOX,
+                    random = random,
+                )
+            )
+        }
+        return mixed.distinctBy { it.id }.take(count).shuffled(random)
+    }
+
+    suspend fun recordStrokeMastery(char: String, deck: String, rating: Rating = Rating.GOOD) {
+        val nowMs = System.currentTimeMillis()
+        val key = "jp:stroke_$char"
+        val lvl = if (deck == "Hiragana" || deck == "Katakana") "Kana" else deck
+        val existing = fsrsDao.get(key)?.toDomain()
+        val updated = FsrsScheduler.schedule(
+            existing = existing,
+            itemKey = key,
+            lang = Lang.JP.code,
+            level = lvl,
+            category = if (lvl == "Kana") "kana" else "kanji",
+            rating = rating,
+            nowMs = nowMs,
+        )
+        fsrsDao.upsert(FsrsEntity.fromDomain(updated))
+        val today = LocalDate.now().toString()
+        val cur = activityDao.getByDate(today)
+        activityDao.upsert(
+            DailyActivityEntity(
+                dateIso = today,
+                itemsCompleted = (cur?.itemsCompleted ?: 0) + 1,
+                secondsSpent = (cur?.secondsSpent ?: 0) + 20,
+                frItems = cur?.frItems ?: 0,
+                jpItems = (cur?.jpItems ?: 0) + 1,
+            )
+        )
+    }
+
     suspend fun recordCardOutcome(
         card: DrillCard,
         wasCorrect: Boolean,
         secondsSpent: Int = 15,
     ) {
+        recordCardOutcome(card, if (wasCorrect) Rating.GOOD else Rating.AGAIN, secondsSpent)
+    }
+
+    suspend fun recordCardOutcome(
+        card: DrillCard,
+        rating: Rating,
+        secondsSpent: Int = 15,
+    ) {
         val nowMs = System.currentTimeMillis()
-        val rating = if (wasCorrect) Rating.GOOD else Rating.AGAIN
+        val wasCorrect = rating != Rating.AGAIN
 
         val existing = fsrsDao.get(card.itemKey)?.toDomain()
         val updated = FsrsScheduler.schedule(

@@ -6,6 +6,7 @@ C:\\Users\\rohta\\.gemini\\antigravity\\scratch\\spark\\ into
 app/src/main/assets/spark_content.sqlite
 Never modifies any source files in scratch/spark.
 """
+import gzip
 import json
 import os
 import re
@@ -19,9 +20,11 @@ TMP_DB = os.path.join(PROJECT_DIR, "build", "spark_content.sqlite")
 OUT_DB = os.path.join(PROJECT_DIR, "app", "src", "main", "assets", "spark_content.sqlite")
 
 sys.path.insert(0, SPARK_DIR)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import stage0  # noqa: E402
 import generators  # noqa: E402
 import path as spark_path  # noqa: E402
+import curriculum_m2  # noqa: E402
 
 
 def parse_kanjidic():
@@ -53,8 +56,9 @@ def parse_kanjidic():
 
 
 def main():
+    curriculum_m2.validate_zero_assumptions()
     os.makedirs(os.path.dirname(TMP_DB), exist_ok=True)
-    os.makedirs(os.path.dirname(OUT_GZ), exist_ok=True)
+    os.makedirs(os.path.dirname(OUT_DB), exist_ok=True)
     if os.path.exists(TMP_DB):
         os.remove(TMP_DB)
 
@@ -150,6 +154,30 @@ def main():
             est_min INTEGER NOT NULL,
             tag TEXT NOT NULL,
             PRIMARY KEY(lang, step_num)
+        );
+        CREATE TABLE guided_units(
+            id TEXT PRIMARY KEY,
+            lang TEXT NOT NULL,
+            level TEXT NOT NULL,
+            ord INTEGER NOT NULL,
+            chapter TEXT NOT NULL,
+            title TEXT NOT NULL,
+            subtitle TEXT NOT NULL,
+            est_min INTEGER NOT NULL,
+            lt_tracks_json TEXT NOT NULL,
+            payload_json TEXT NOT NULL
+        );
+        CREATE TABLE lt_tracks(
+            track_num INTEGER PRIMARY KEY,
+            id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            focus TEXT NOT NULL,
+            linked_unit_id TEXT NOT NULL,
+            duration_sec INTEGER NOT NULL,
+            lq_object TEXT NOT NULL,
+            lq_bytes INTEGER NOT NULL,
+            hq_object TEXT NOT NULL,
+            drills_json TEXT NOT NULL
         );
         """
     )
@@ -289,22 +317,129 @@ def main():
         syl_rows,
     )
 
-    # 9. Path Steps
-    empty_state = {"progress": {}, "kana_done": [], "phonics_done": [], "comp_done": []}
+    # 9. Guided Units (32 zero-assumption lessons: 16 FR + 16 JP)
+    all_units = curriculum_m2.build_guided_units()
+    dst.executemany(
+        "INSERT INTO guided_units(id, lang, level, ord, chapter, title, subtitle, est_min, lt_tracks_json, payload_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        [
+            (
+                u["id"],
+                u["lang"],
+                u["level"],
+                u["ord"],
+                u["chapter"],
+                u["title"],
+                u["subtitle"],
+                u["estMin"],
+                json.dumps(u.get("ltTracks", []), ensure_ascii=False),
+                json.dumps(u, ensure_ascii=False),
+            )
+            for u in all_units
+        ],
+    )
+
+    # 10. Official Language Transfer French Tracks (40 tracks)
+    lt_rows = curriculum_m2.build_lt_tracks()
+    dst.executemany(
+        "INSERT INTO lt_tracks(track_num, id, title, focus, linked_unit_id, duration_sec, lq_object, lq_bytes, hq_object, drills_json) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        [
+            (
+                t["track_num"],
+                t["id"],
+                t["title"],
+                t["focus"],
+                t["linked_unit_id"],
+                t["duration_sec"],
+                t["lq_object"],
+                t["lq_bytes"],
+                t["hq_object"],
+                json.dumps(t["drills"], ensure_ascii=False),
+            )
+            for t in lt_rows
+        ],
+    )
+
+    # 11. Path Steps (zero-assumption Guided Units interleaved with Read/Listen passages)
     step_rows = []
     for lang in ("fr", "jp"):
-        for st in spark_path.build_track_path(empty_state, lang):
+        lang_units = [u for u in all_units if u["lang"] == lang]
+        base_lvl = "A1" if lang == "fr" else "N5"
+        reads = [x for x in pdata[lang]["read"] if x.get("level") == base_lvl]
+        listens = [x for x in pdata[lang]["listen"] if x.get("level") == base_lvl]
+        bridge = [
+            (m, x)
+            for m in ("read", "listen")
+            for x in pdata[lang][m]
+            if x.get("level") != base_lvl
+        ]
+        # Pair beginner passages evenly after unit ord >= 5
+        beg_queue = []
+        for idx in range(max(len(reads), len(listens))):
+            if idx < len(reads):
+                beg_queue.append(("read", reads[idx]))
+            if idx < len(listens):
+                beg_queue.append(("listen", listens[idx]))
+        num = 0
+        q_idx = 0
+        for u in lang_units:
+            num += 1
+            lt_note = f" · LT {','.join(map(str, u['ltTracks']))}" if u.get("ltTracks") else ""
             step_rows.append((
                 lang,
-                st["step"],
-                st["id"],
-                st["chapter"],
-                st["kind"],
-                st["title"],
-                st["why"],
-                st["est_min"],
-                st["tag"],
+                num,
+                u["id"],
+                u["chapter"],
+                "unit",
+                u["title"],
+                u["subtitle"],
+                u["estMin"],
+                f"{u['level']} · Lesson{lt_note}",
             ))
+            if u["ord"] >= 5 and q_idx < len(beg_queue) and u["ord"] % 2 == 1:
+                m, item = beg_queue[q_idx]
+                q_idx += 1
+                num += 1
+                step_rows.append((
+                    lang,
+                    num,
+                    item["id"],
+                    u["chapter"],
+                    m,
+                    f"{'Read' if m == 'read' else 'Listen'}: {item['title']}",
+                    f"Real {item.get('level', base_lvl)} comprehension using unlocked bricks.",
+                    7,
+                    f"{'Reading' if m == 'read' else '2-Speaker'} {item.get('level', base_lvl)}",
+                ))
+        while q_idx < len(beg_queue):
+            m, item = beg_queue[q_idx]
+            q_idx += 1
+            num += 1
+            step_rows.append((
+                lang,
+                num,
+                item["id"],
+                f"{base_lvl} Reading & Listening Checkpoint",
+                m,
+                f"{'Read' if m == 'read' else 'Listen'}: {item['title']}",
+                f"Consolidate {base_lvl} vocabulary in realistic context.",
+                7,
+                f"{'Reading' if m == 'read' else '2-Speaker'} {item.get('level', base_lvl)}",
+            ))
+        for m, item in bridge:
+            num += 1
+            lvl_tag = item.get("level", "")
+            step_rows.append((
+                lang,
+                num,
+                item["id"],
+                "Bridge · Intermediate Texts & Literature",
+                m,
+                f"{'Read' if m == 'read' else 'Listen'}: {item['title']}",
+                f"Authentic {lvl_tag} passage with tap-to-peek glossary.",
+                9,
+                f"{'Reading' if m == 'read' else '2-Speaker'} {lvl_tag}",
+            ))
+
     dst.executemany(
         "INSERT INTO path_steps(lang, step_num, step_id, chapter, kind, title, why, est_min, tag) VALUES(?,?,?,?,?,?,?,?,?)",
         step_rows,
@@ -317,6 +452,7 @@ def main():
         CREATE INDEX ix_vocab_lang_level ON vocab(lang, level);
         CREATE INDEX ix_vocab_lang_word ON vocab(lang, word);
         CREATE INDEX ix_kanji_level ON kanji(level);
+        CREATE INDEX ix_units_lang_ord ON guided_units(lang, ord);
         """
     )
     dst.commit()
@@ -331,7 +467,7 @@ def main():
     chk = sqlite3.connect(TMP_DB)
     counts = {
         t: chk.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-        for t in ["sentences", "vocab", "kanji", "kana", "phonics", "fr_verbs", "passages", "syllabus_levels", "path_steps"]
+        for t in ["sentences", "vocab", "kanji", "kana", "phonics", "fr_verbs", "passages", "syllabus_levels", "path_steps", "guided_units", "lt_tracks"]
     }
     chk.close()
     raw_mb = os.path.getsize(OUT_DB) / (1024 * 1024)

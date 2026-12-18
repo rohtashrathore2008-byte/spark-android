@@ -2,7 +2,17 @@ package app.spark.lang.data.content
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import app.spark.lang.core.domain.ConceptBlueprint
+import app.spark.lang.core.domain.ContrastPair
+import app.spark.lang.core.domain.DialogueTurn
+import app.spark.lang.core.domain.GuidedUnit
 import app.spark.lang.core.domain.Lang
+import app.spark.lang.core.domain.LessonBrick
+import app.spark.lang.core.domain.LessonBuildItem
+import app.spark.lang.core.domain.LessonCheckout
+import app.spark.lang.core.domain.LessonDialogue
+import app.spark.lang.core.domain.LtDrillItem
+import app.spark.lang.core.domain.LtTrackItem
 import app.spark.lang.core.domain.PassageItem
 import app.spark.lang.core.domain.PassageQuestion
 import app.spark.lang.core.domain.PathStepInfo
@@ -101,14 +111,20 @@ class ContentDatabase internal constructor(
     private val mutex = Mutex()
     @Volatile
     private var db: SQLiteDatabase? = null
+    @Volatile
+    private var jpReadingDict: List<Pair<String, String>>? = null
 
     private suspend fun ensureDb(): SQLiteDatabase = mutex.withLock {
         db?.let { if (it.isOpen) return@withLock it }
         withContext(Dispatchers.IO) {
-            val target = File(context.noBackupFilesDir, "spark_content_v1.sqlite")
+            for (staleName in listOf("spark_content_v1.sqlite", "spark_content_v2.sqlite")) {
+                val stale = File(context.noBackupFilesDir, staleName)
+                if (stale.exists()) runCatching { stale.delete() }
+            }
+            val target = File(context.noBackupFilesDir, "spark_content_v3.sqlite")
             if (!target.exists() || target.length() < 1_000_000L) {
                 target.parentFile?.mkdirs()
-                val tmp = File(context.noBackupFilesDir, "spark_content_v1.sqlite.tmp")
+                val tmp = File(context.noBackupFilesDir, "spark_content_v3.sqlite.tmp")
                 if (tmp.exists()) tmp.delete()
                 openAsset().use { raw ->
                     tmp.outputStream().use { out ->
@@ -401,5 +417,323 @@ class ContentDatabase internal constructor(
             }
         }
         out
+    }
+
+    suspend fun getGuidedUnits(lang: Lang): List<GuidedUnit> = withContext(Dispatchers.IO) {
+        val d = ensureDb()
+        val out = mutableListOf<GuidedUnit>()
+        d.rawQuery(
+            "SELECT payload_json FROM guided_units WHERE lang=? ORDER BY ord ASC",
+            arrayOf(lang.code)
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(parseGuidedUnit(c.getString(0)))
+            }
+        }
+        out
+    }
+
+    suspend fun getGuidedUnit(id: String): GuidedUnit? = withContext(Dispatchers.IO) {
+        val d = ensureDb()
+        d.rawQuery(
+            "SELECT payload_json FROM guided_units WHERE id=? LIMIT 1",
+            arrayOf(id)
+        ).use { c ->
+            if (c.moveToFirst()) parseGuidedUnit(c.getString(0)) else null
+        }
+    }
+
+    private fun parseGuidedUnit(payloadJson: String): GuidedUnit {
+        val obj = json.parseToJsonElement(payloadJson).jsonObject
+        val bricks = obj["bricks"]!!.jsonArray.map { el ->
+            val b = el.jsonObject
+            LessonBrick(
+                display = b["display"]?.jsonPrimitive?.content ?: "",
+                reading = b["reading"]?.jsonPrimitive?.content ?: "",
+                meaning = b["meaning"]?.jsonPrimitive?.content ?: "",
+                literal = b["literal"]?.jsonPrimitive?.content ?: "",
+                audioText = b["audioText"]?.jsonPrimitive?.content ?: "",
+                category = b["category"]?.jsonPrimitive?.content ?: "vocab",
+                tokens = b["tokens"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+            )
+        }
+        val bpObj = obj["blueprint"]!!.jsonObject
+        val blueprint = ConceptBlueprint(
+            headline = bpObj["headline"]?.jsonPrimitive?.content ?: "",
+            bullets = bpObj["bullets"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+            contrasts = bpObj["contrasts"]?.jsonArray?.map { el ->
+                val cp = el.jsonObject
+                ContrastPair(
+                    left = cp["left"]?.jsonPrimitive?.content ?: "",
+                    right = cp["right"]?.jsonPrimitive?.content ?: "",
+                    note = cp["note"]?.jsonPrimitive?.content ?: "",
+                    audioText = cp["audioText"]?.jsonPrimitive?.content ?: "",
+                )
+            } ?: emptyList(),
+        )
+        val builds = obj["builds"]!!.jsonArray.map { el ->
+            val b = el.jsonObject
+            val glossObj = b["gloss"]?.jsonObject
+            LessonBuildItem(
+                kind = b["kind"]?.jsonPrimitive?.content ?: "tiles",
+                promptEn = b["promptEn"]?.jsonPrimitive?.content ?: "",
+                target = b["target"]?.jsonPrimitive?.content ?: "",
+                tokens = b["tokens"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+                distractors = b["distractors"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+                accepted = b["accepted"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+                hint = b["hint"]?.jsonPrimitive?.content ?: "",
+                explanation = b["explanation"]?.jsonPrimitive?.content ?: "",
+                gloss = glossObj?.entries?.associate { it.key to it.value.jsonPrimitive.content } ?: emptyMap(),
+            )
+        }
+        val dlgObj = obj["dialogue"]!!.jsonObject
+        val dialogue = LessonDialogue(
+            title = dlgObj["title"]?.jsonPrimitive?.content ?: "",
+            plays = dlgObj["plays"]?.jsonPrimitive?.intOrNull ?: 2,
+            turns = dlgObj["turns"]?.jsonArray?.map { el ->
+                val t = el.jsonObject
+                DialogueTurn(
+                    speaker = t["speaker"]?.jsonPrimitive?.content ?: "",
+                    text = t["text"]?.jsonPrimitive?.content ?: "",
+                    tokens = t["tokens"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+                    eng = t["eng"]?.jsonPrimitive?.content ?: "",
+                )
+            } ?: emptyList(),
+            questions = dlgObj["questions"]?.jsonArray?.map { el ->
+                val q = el.jsonObject
+                PassageQuestion(
+                    type = "choice",
+                    prompt = q["prompt"]?.jsonPrimitive?.content ?: "",
+                    options = q["options"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+                    correctIndex = q["correctIndex"]?.jsonPrimitive?.intOrNull ?: 0,
+                    hint = "",
+                    solution = q["explanation"]?.jsonPrimitive?.content ?: "",
+                )
+            } ?: emptyList(),
+        )
+        val coObj = obj["checkout"]!!.jsonObject
+        val coGloss = coObj["gloss"]?.jsonObject
+        val checkout = LessonCheckout(
+            scenario = coObj["scenario"]?.jsonPrimitive?.content ?: "",
+            promptEn = coObj["promptEn"]?.jsonPrimitive?.content ?: "",
+            tokens = coObj["tokens"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+            distractors = coObj["distractors"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+            accepted = coObj["accepted"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+            sample = coObj["sample"]?.jsonPrimitive?.content ?: "",
+            hint = coObj["hint"]?.jsonPrimitive?.content ?: "",
+            gloss = coGloss?.entries?.associate { it.key to it.value.jsonPrimitive.content } ?: emptyMap(),
+        )
+        return GuidedUnit(
+            id = obj["id"]!!.jsonPrimitive.content,
+            lang = Lang.fromCode(obj["lang"]!!.jsonPrimitive.content),
+            level = obj["level"]!!.jsonPrimitive.content,
+            ord = obj["ord"]!!.jsonPrimitive.intOrNull ?: 1,
+            chapter = obj["chapter"]!!.jsonPrimitive.content,
+            title = obj["title"]!!.jsonPrimitive.content,
+            subtitle = obj["subtitle"]!!.jsonPrimitive.content,
+            estMin = obj["estMin"]?.jsonPrimitive?.intOrNull ?: 7,
+            ltTracks = obj["ltTracks"]?.jsonArray?.mapNotNull { it.jsonPrimitive.intOrNull } ?: emptyList(),
+            bricks = bricks,
+            blueprint = blueprint,
+            builds = builds,
+            dialogue = dialogue,
+            checkout = checkout,
+        )
+    }
+
+    suspend fun getLtTracks(): List<LtTrackItem> = withContext(Dispatchers.IO) {
+        val d = ensureDb()
+        val out = mutableListOf<LtTrackItem>()
+        d.rawQuery(
+            "SELECT track_num, id, title, focus, linked_unit_id, duration_sec, lq_object, lq_bytes, hq_object, drills_json FROM lt_tracks ORDER BY track_num ASC",
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                val drills = json.parseToJsonElement(c.getString(9)).jsonArray.map { el ->
+                    val o = el.jsonObject
+                    LtDrillItem(
+                        kind = o["kind"]?.jsonPrimitive?.content ?: "tiles",
+                        promptEn = o["promptEn"]?.jsonPrimitive?.content ?: "",
+                        target = o["target"]?.jsonPrimitive?.content ?: "",
+                        tokens = o["tokens"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+                        distractors = o["distractors"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+                        accepted = o["accepted"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+                        hint = o["hint"]?.jsonPrimitive?.content ?: "",
+                    )
+                }
+                out.add(
+                    LtTrackItem(
+                        trackNum = c.getInt(0),
+                        id = c.getString(1),
+                        title = c.getString(2),
+                        focus = c.getString(3),
+                        linkedUnitId = c.getString(4),
+                        durationSec = c.getInt(5),
+                        lqObject = c.getString(6),
+                        lqBytes = c.getLong(7),
+                        hqObject = c.getString(8),
+                        drills = drills,
+                    )
+                )
+            }
+        }
+        out
+    }
+
+    suspend fun lookupWordGloss(lang: Lang, rawToken: String): String? = withContext(Dispatchers.IO) {
+        val clean = rawToken.trim().trim('.', ',', '!', '?', ':', ';', '«', '»', '"', '\'', '(', ')', '。', '、', '？', '！', '「', '」')
+        if (clean.isEmpty()) return@withContext null
+        val d = ensureDb()
+        if (lang == Lang.FR) {
+            d.rawQuery(
+                "SELECT word, meaning, level FROM vocab WHERE lang='fr' AND lower(word)=lower(?) LIMIT 1",
+                arrayOf(clean)
+            ).use { c ->
+                if (c.moveToFirst()) return@withContext "${c.getString(0)} — ${c.getString(1)} (${c.getString(2)})"
+            }
+            // Check irregular/regular verbs
+            d.rawQuery("SELECT infinitive, eng, tense, forms_json FROM fr_verbs", null).use { c ->
+                while (c.moveToNext()) {
+                    val forms = c.getString(3)
+                    if (forms.contains("\"$clean\"", ignoreCase = true)) {
+                        return@withContext "$clean -> ${c.getString(0)} (${c.getString(1)}, ${c.getString(2)})"
+                    }
+                }
+            }
+        } else {
+            d.rawQuery(
+                "SELECT word, reading, meaning, level FROM vocab WHERE lang='jp' AND (word=? OR reading=?) LIMIT 1",
+                arrayOf(clean, clean)
+            ).use { c ->
+                if (c.moveToFirst()) {
+                    val r = c.getString(1)
+                    val disp = if (r.isNotBlank() && r != c.getString(0)) "${c.getString(0)} ($r)" else c.getString(0)
+                    return@withContext "$disp — ${c.getString(2)} (${c.getString(3)})"
+                }
+            }
+            if (clean.length == 1) {
+                d.rawQuery(
+                    "SELECT k, kun_readings, on_readings, meanings, level FROM kanji WHERE k=? LIMIT 1",
+                    arrayOf(clean)
+                ).use { c ->
+                    if (c.moveToFirst()) {
+                        val rd = listOf(c.getString(1), c.getString(2)).filter { it.isNotBlank() }.joinToString(" / ")
+                        return@withContext "${c.getString(0)} [$rd] — ${c.getString(3)} (${c.getString(4)})"
+                    }
+                }
+            }
+        }
+        null
+    }
+
+    suspend fun getVocabUpToLevel(lang: Lang, levels: List<String>, limitPerLevel: Int = 900): List<VocabRow> =
+        withContext(Dispatchers.IO) {
+            val d = ensureDb()
+            val out = mutableListOf<VocabRow>()
+            for (lvl in levels) {
+                d.rawQuery(
+                    "SELECT lang, level, word, reading, meaning, rank FROM vocab WHERE lang=? AND level=? ORDER BY rank ASC LIMIT ?",
+                    arrayOf(lang.code, lvl, limitPerLevel.toString())
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        out.add(VocabRow(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getInt(5)))
+                    }
+                }
+            }
+            out
+        }
+
+    suspend fun getKanjiByLevel(level: String): List<KanjiRow> = withContext(Dispatchers.IO) {
+        val d = ensureDb()
+        val out = mutableListOf<KanjiRow>()
+        d.rawQuery(
+            "SELECT k, level, on_readings, kun_readings, meanings, stroke_count FROM kanji WHERE level=? ORDER BY ROWID ASC",
+            arrayOf(level)
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(KanjiRow(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getInt(5)))
+            }
+        }
+        out
+    }
+
+    suspend fun annotateJapaneseFurigana(lines: List<String>): List<String> = withContext(Dispatchers.IO) {
+        if (lines.isEmpty()) return@withContext emptyList()
+        val dict = getOrLoadJpReadingDict()
+        lines.map { line ->
+            if (!line.any { it in '\u4e00'..'\u9fff' }) return@map line
+            val sb = StringBuilder(line.length + 24)
+            val seenInLine = HashSet<String>()
+            var idx = 0
+            while (idx < line.length) {
+                val ch = line[idx]
+                if (ch !in '\u4e00'..'\u9fff') {
+                    sb.append(ch)
+                    idx++
+                    continue
+                }
+                // Check longest compound match first
+                var matched: Pair<String, String>? = null
+                for ((word, reading) in dict) {
+                    if (word.length <= line.length - idx && line.regionMatches(idx, word, 0, word.length)) {
+                        val nextIdx = idx + word.length
+                        val alreadyAnnotated = nextIdx < line.length && (line[nextIdx] == '(' || line[nextIdx] == '（')
+                        if (!alreadyAnnotated) {
+                            matched = word to reading
+                        }
+                        break
+                    }
+                }
+                if (matched != null) {
+                    val (word, reading) = matched
+                    sb.append(word)
+                    if (seenInLine.add(word)) {
+                        sb.append('(').append(reading).append(')')
+                    }
+                    idx += word.length
+                } else {
+                    sb.append(ch)
+                    idx++
+                }
+            }
+            sb.toString()
+        }
+    }
+
+    private suspend fun getOrLoadJpReadingDict(): List<Pair<String, String>> {
+        jpReadingDict?.let { return it }
+        val d = ensureDb()
+        val map = LinkedHashMap<String, String>(12_000)
+        d.rawQuery(
+            "SELECT word, reading FROM vocab WHERE lang='jp' AND reading != '' AND word != reading ORDER BY rank ASC",
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                val w = c.getString(0).trim()
+                val r = c.getString(1).trim()
+                if (w.length in 1..8 && w.any { it in '\u4e00'..'\u9fff' } && r.isNotEmpty()) {
+                    map.putIfAbsent(w, r)
+                }
+            }
+        }
+        d.rawQuery("SELECT k, kun_readings, on_readings FROM kanji", null).use { c ->
+            while (c.moveToNext()) {
+                val k = c.getString(0).trim()
+                if (k.length == 1 && !map.containsKey(k)) {
+                    val raw = c.getString(1).ifBlank { c.getString(2) }
+                        .split(',', '、', ' ').firstOrNull { it.isNotBlank() }
+                        ?.substringBefore('.')
+                        ?.replace("-", "")
+                        ?.trim()
+                        .orEmpty()
+                    if (raw.isNotEmpty()) map[k] = raw
+                }
+            }
+        }
+        val sorted = map.entries
+            .sortedByDescending { it.key.length }
+            .map { it.key to it.value }
+        jpReadingDict = sorted
+        return sorted
     }
 }

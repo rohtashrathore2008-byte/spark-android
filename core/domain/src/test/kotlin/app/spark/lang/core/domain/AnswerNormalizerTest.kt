@@ -49,4 +49,64 @@ class AnswerNormalizerTest {
         }
         assertEquals(120, counts.sum())
     }
+
+    @Test
+    fun `word tiles matching validates French and Japanese token assembly`() {
+        assertTrue(
+            AnswerNormalizer.matchesTileTokens(
+                Lang.FR,
+                listOf("Je", "voudrais", "un", "café"),
+                listOf("Je", "voudrais", "un", "café"),
+                listOf("Je voudrais un café")
+            )
+        )
+        assertTrue(
+            AnswerNormalizer.matchesTileTokens(
+                Lang.JP,
+                listOf("水", "を", "ください"),
+                listOf("水", "を", "ください"),
+                listOf("水をください")
+            )
+        )
+        assertFalse(
+            AnswerNormalizer.matchesTileTokens(
+                Lang.JP,
+                listOf("水", "は"),
+                listOf("水", "を", "ください"),
+                listOf("水をください")
+            )
+        )
+    }
+
+    @Test
+    fun `spoken attempt matcher handles near-matches and word diff`() {
+        val (okFr, simFr) = AnswerNormalizer.evaluateSpokenAttempt(
+            Lang.FR,
+            "je voudrais un cafe s il vous plait",
+            "Je voudrais un café, s'il vous plaît",
+            emptyList(),
+        )
+        assertTrue(okFr)
+        assertTrue(simFr >= 95)
+
+        val (badFr, _) = AnswerNormalizer.evaluateSpokenAttempt(
+            Lang.FR,
+            "bonjour tout le monde",
+            "Je voudrais un café",
+            emptyList(),
+        )
+        assertFalse(badFr)
+
+        val (okJp, _) = AnswerNormalizer.evaluateSpokenAttempt(
+            Lang.JP,
+            "みずをください",
+            "水をください",
+            listOf("みずをください"),
+        )
+        assertTrue(okJp)
+
+        val diff = AnswerNormalizer.buildWordDiff(Lang.FR, "je voudrais cafe", "Je voudrais un café")
+        assertEquals(4, diff.size)
+        assertEquals(55, diff[2].score) // missing "un"
+    }
 }

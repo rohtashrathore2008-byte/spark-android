@@ -39,6 +39,7 @@ class SparkWidgetProvider : AppWidgetProvider() {
     private suspend fun loadQuickSummary(context: Context): WidgetStats {
         return runCatching {
             val db = Room.databaseBuilder(context, UserDatabase::class.java, "spark_user.db")
+                .addMigrations(UserDatabase.MIGRATION_1_2)
                 .fallbackToDestructiveMigration(dropAllTables = false)
                 .build()
             val nowMs = System.currentTimeMillis()

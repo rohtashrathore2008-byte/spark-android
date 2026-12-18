@@ -3,10 +3,12 @@ package app.spark.lang.data.user
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.spark.lang.core.domain.Lang
+import app.spark.lang.core.domain.PoolScope
 import app.spark.lang.core.domain.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +23,10 @@ data class UserPrefs(
     val frLevel: String = "A1",
     val jpLevel: String = "N5",
     val themeMode: ThemeMode = ThemeMode.DARK,
+    val poolScope: PoolScope = PoolScope.STRICT_UNLOCKED,
+    val azureSpeechKey: String = "",
+    val azureSpeechRegion: String = "centralindia",
+    val showJpFurigana: Boolean = true,
 ) {
     fun levelFor(lang: Lang): String = if (lang == Lang.FR) frLevel else jpLevel
 }
@@ -33,6 +39,10 @@ class AppPrefsRepository @Inject constructor(
     private val keyFrLevel = stringPreferencesKey("fr_level")
     private val keyJpLevel = stringPreferencesKey("jp_level")
     private val keyTheme = stringPreferencesKey("theme_mode")
+    private val keyPoolScope = stringPreferencesKey("pool_scope")
+    private val keyAzureKey = stringPreferencesKey("azure_speech_key")
+    private val keyAzureRegion = stringPreferencesKey("azure_speech_region")
+    private val keyJpFurigana = booleanPreferencesKey("show_jp_furigana")
 
     val prefs: Flow<UserPrefs> = context.dataStore.data.map { p ->
         UserPrefs(
@@ -41,6 +51,11 @@ class AppPrefsRepository @Inject constructor(
             jpLevel = p[keyJpLevel] ?: "N5",
             themeMode = runCatching { ThemeMode.valueOf(p[keyTheme] ?: ThemeMode.DARK.name) }
                 .getOrDefault(ThemeMode.DARK),
+            poolScope = runCatching { PoolScope.valueOf(p[keyPoolScope] ?: PoolScope.STRICT_UNLOCKED.name) }
+                .getOrDefault(PoolScope.STRICT_UNLOCKED),
+            azureSpeechKey = p[keyAzureKey] ?: "",
+            azureSpeechRegion = (p[keyAzureRegion] ?: "centralindia").ifBlank { "centralindia" },
+            showJpFurigana = p[keyJpFurigana] ?: true,
         )
     }
 
@@ -56,5 +71,20 @@ class AppPrefsRepository @Inject constructor(
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[keyTheme] = mode.name }
+    }
+
+    suspend fun setPoolScope(scope: PoolScope) {
+        context.dataStore.edit { it[keyPoolScope] = scope.name }
+    }
+
+    suspend fun setAzureSpeechConfig(key: String, region: String) {
+        context.dataStore.edit {
+            it[keyAzureKey] = key.trim()
+            it[keyAzureRegion] = region.trim().ifBlank { "centralindia" }
+        }
+    }
+
+    suspend fun setShowJpFurigana(show: Boolean) {
+        context.dataStore.edit { it[keyJpFurigana] = show }
     }
 }
