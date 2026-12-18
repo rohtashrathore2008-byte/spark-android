@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SPARK Languages — Pixel 4a Android UI Sketch</title>
+<style>
+  :root {
+    --bg: #0b0d11;
+    --surface: #12161e;
+    --card: #171c26;
+    --card-hi: #1d2432;
+    --border: #252e3f;
+    --text: #eceef2;
+    --dim: #8b95a7;
+    --gold: #e2b85e;
+    --gold-soft: rgba(226, 184, 94, 0.14);
+    --teal: #5cb8a8;
+    --teal-soft: rgba(92, 184, 168, 0.14);
+    --coral: #e07a6b;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 20px 60px;
+    background: #07090c; color: var(--text);
+    font-family: var(--sans);
+  }
+  .page-head { max-width: 1380px; margin: 0 auto 28px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .page-head h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; letter-spacing: .3px; }
+  .page-head p { margin: 0; color: var(--dim); font-size: 14px; max-width: 760px; line-height: 1.5; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 12px; font-weight: 600; margin-right: 6px; }
+
+  .phones {
+    max-width: 1380px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 24px; justify-items: center;
+  }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .col-label { font-size: 12.5px; color: var(--gold); font-weight: 600; letter-spacing: .6px; text-transform: uppercase; }
+  .col-sub { font-size: 12px; color: var(--dim); text-align: center; max-width: 300px; line-height: 1.4; }
+
+  /* Pixel 4a 5.8" OLED Shell */
+  .phone {
+    width: 312px; height: 650px;
+    background: var(--bg);
+    border: 2px solid #2a3140;
+    border-radius: 34px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.65);
+    display: flex; flex-direction: column;
+    overflow: hidden; position: relative;
+  }
+  .statusbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 20px 6px; font-size: 11px; color: var(--dim);
+  }
+  .punch { width: 10px; height: 10px; border-radius: 50%; background: #000; border: 1px solid #1e2430; }
+  .screen {
+    flex: 1; padding: 10px 18px 14px;
+    display: flex; flex-direction: column; gap: 12px;
+    overflow-y: auto;
+  }
+  .screen::-webkit-scrollbar { width: 0; }
+
+  /* Top language pill */
+  .lang-bar { display: flex; justify-content: space-between; align-items: center; }
+  .seg {
+    display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 3px; gap: 2px;
+  }
+  .seg button {
+    border: 0; background: transparent; color: var(--dim); font-size: 12px; font-weight: 600;
+    padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  }
+  .seg button.active { background: var(--gold); color: #12151c; }
+  .streak { font-size: 12px; color: var(--gold); font-weight: 600; }
+
+  /* Cards */
+  .hero {
+    background: linear-gradient(150deg, #1b2230 0%, #141923 100%);
+    border: 1px solid rgba(226,184,94,.35);
+    border-radius: 18px; padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .kicker { font-size: 10.5px; text-transform: uppercase; letter-spacing: .9px; color: var(--gold); font-weight: 600; }
+  .hero-title { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .hero-desc { font-size: 12.5px; color: var(--dim); line-height: 1.45; }
+  .cta {
+    background: var(--gold); color: #11141b; border: 0; border-radius: 12px;
+    padding: 11px 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mini {
+    background: var(--card); border: 1px solid var(--border); border-radius: 15px;
+    padding: 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .mini .m-ico { font-size: 18px; }
+  .mini .m-t { font-size: 13px; font-weight: 600; }
+  .mini .m-s { font-size: 11px; color: var(--dim); line-height: 1.35; }
+
+  .lt-strip {
+    background: var(--teal-soft); border: 1px solid rgba(92,184,168,.35);
+    border-radius: 14px; padding: 11px 13px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .lt-strip .lt-t { font-size: 12.5px; font-weight: 600; color: var(--teal); }
+  .lt-strip .lt-s { font-size: 11px; color: #b7d7d0; }
+
+  .prog-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .bar-bg { height: 6px; background: #222938; border-radius: 99px; overflow: hidden; }
+  .bar-fg { height: 100%; background: var(--gold); border-radius: 99px; width: 32%; }
+
+  /* Bottom Nav */
+  .nav {
+    border-top: 1px solid var(--border); background: #0e1118;
+    display: grid; grid-template-columns: repeat(3, 1fr); padding: 9px 6px 13px;
+    font-size: 11px; text-align: center; color: var(--dim);
+  }
+  .nav .on { color: var(--gold); font-weight: 600; }
+
+  /* Screen 2: Couch Audio / Language Transfer Thinking Method */
+  .chain { display: flex; flex-direction: column; gap: 6px; }
+  .step-pill {
+    font-size: 11.5px; padding: 6px 10px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--dim);
+    display: flex; justify-content: space-between;
+  }
+  .step-pill.done { color: var(--teal); border-color: rgba(92,184,168,.3); }
+  .step-pill.now { color: var(--text); background: var(--card-hi); border-color: var(--gold); font-weight: 600; }
+
+  .prompt-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 15px; text-align: center; display: flex; flex-direction: column; gap: 8px;
+  }
+  .prompt-en { font-size: 16px; font-weight: 600; line-height: 1.35; }
+  .hint-chip { font-size: 11.5px; color: var(--teal); background: var(--teal-soft); padding: 5px 10px; border-radius: 8px; }
+
+  .score-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 11px 12px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .words { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-size: 14.5px; font-weight: 600; }
+  .w-ok { color: var(--teal); border-bottom: 2px solid var(--teal); padding-bottom: 1px; }
+  .w-warn { color: var(--gold); border-bottom: 2px solid var(--gold); padding-bottom: 1px; }
+  .tip { font-size: 11.5px; color: #c7cedb; line-height: 1.4; }
+
+  .mic-row { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 6px; }
+  .round-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .mic-btn {
+    flex: 1; height: 52px; border-radius: 999px; border: 0;
+    background: var(--gold); color: #12151c; font-weight: 700; font-size: 13.5px; cursor: pointer;
+  }
+
+  /* Screen 3: Kanji / Kana Canvas */
+  .kanji-head { display: flex; justify-content: space-between; align-items: center; }
+  .kanji-meta { font-size: 12px; color: var(--dim); }
+  .canvas-box {
+    position: relative; width: 100%; aspect-ratio: 1 / 1;
+    background: #0f131b; border: 1px solid var(--border); border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .canvas-box::before, .canvas-box::after {
+    content: ""; position: absolute; background: rgba(139,149,167,.12);
+  }
+  .canvas-box::before { width: 1px; height: 100%; }
+  .canvas-box::after { height: 1px; width: 100%; }
+  .ghost-char {
+    font-size: 148px; color: rgba(255,255,255,.10); font-family: serif; user-select: none;
+    line-height: 1;
+  }
+  .drawn-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .radical-pill {
+    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+    padding: 10px 12px; font-size: 12px; line-height: 1.45;
+  }
+  .radical-pill b { color: var(--gold); }
+
+  /* Screen 4: Editorial Reader */
+  .reader-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--dim); }
+  .reader-title { font-family: var(--serif); font-size: 16.5px; font-weight: 700; margin: 2px 0 0; }
+  .passage {
+    font-family: var(--serif); font-size: 15px; line-height: 1.75; color: #dde1e9;
+  }
+  .hl-sent { background: rgba(226,184,94,.16); border-radius: 4px; padding: 1px 2px; }
+  .tapped { background: var(--teal-soft); color: var(--teal); border-bottom: 1.5px solid var(--teal); border-radius: 3px; padding: 0 2px; }
+  .dict-pop {
+    background: #1a212e; border: 1px solid var(--teal); border-radius: 14px;
+    padding: 11px 13px; display: flex; flex-direction: column; gap: 5px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.5);
+  }
+  .dict-top { display: flex; justify-content: space-between; align-items: center; }
+  .srs-btn {
+    background: var(--teal); color: #0b1114; border: 0; border-radius: 8px;
+    padding: 4px 9px; font-size: 11px; font-weight: 700;
+  }
+  .audio-bar {
+    margin-top: auto; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h1>✦ SPARK Languages — Pixel 4a Android UI Concept</h1>
+      <p>Obsidian OLED calm + Literata/Atkinson typography + zero Duolingo cartoon clutter. Built for 10-minute tired-brain sessions across <b>DELF A1–B2</b> (279k sentences) &amp; <b>JLPT N5–N2</b> (166k sentences, 2,230 kanji).</p>
+    </div>
+    <div>
+      <span class="badge">FR · DELF A1–B2</span>
+      <span class="badge">JP · JLPT N5–N2</span>
+      <span class="badge">Azure Phoneme Free F0</span>
+    </div>
+  </div>
+
+  <div class="phones">
+    <!-- SCREEN 1: HOME -->
+    <div class="col">
+      <div class="col-label">1 · Today (Zero-Decision Home)</div>
+      <div class="phone">
+        <div class="statusbar"><div class="punch"></div><span>9:42</span><span>Wi-Fi · 80%</span></div>
+        <div class="screen">
+          <div class="lang-bar">
+            <div class="seg">
+              <button class="active" onclick="toggleLang(this,'fr')">FR · A1</button>
+              <button onclick="toggleLang(this,'jp')">JP · N5</button>
+            </div>
+            <div class="streak">✦ 5d streak</div>
+          </div>
+
+          <div class="hero" id="hero-card">
+            <div class="kicker">Tonight's Path · Unit 1.2</div>
+            <div class="hero-title">Asking Directions &amp; Prices<br><span style="color:var(--dim);font-weight:400;font-size:13px;">« Où est… » &amp; « C'est combien ? »</span></div>
+            <div class="hero-desc">8 SRS reviews due · 10 min · Voice or tap</div>
+            <button class="cta"><span>Continue Session</span><span>→</span></button>
+          </div>
+
+          <div class="lt-strip">
+            <div>
+              <div class="lt-t">🎧 Thinking Method · Track 04</div>
+              <div class="lt-s">Language Transfer FR + Speak-back drill</div>
+            </div>
+            <span style="color:var(--teal);font-weight:700;">▶</span>
+          </div>
+
+          <div class="row2">
+            <div class="mini">
+              <div class="m-ico">🎙️</div>
+              <div class="m-t">Couch Audio</div>
+              <div class="m-s">Hands-free Bose QC35 II speak &amp; shadow</div>
+            </div>
+            <div class="mini">
+              <div class="m-ico">⚡</div>
+              <div class="m-t">Infinite Drills</div>
+              <div class="m-s">Cloze · Verbs · Particles · Any level</div>
+            </div>
+          </div>
+
+          <div class="prog-card">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;">
+              <span>DELF A1 Readiness</span><span style="color:var(--gold);font-weight:600;">28% · 224 / 800 words</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fg"></div></div>
+            <div style="font-size:11px;color:var(--dim);">All levels unlocked: A1 · A2 · B1 · B2 (279,557 sentences)</div>
+          </div>
+        </div>
+        <div class="nav">
+          <div class="on">✦ Today</div>
+          <div>📖 Read</div>
+          <div>🗺️ Atlas</div>
+        </div>
+      </div>
+      <div class="col-sub">One clear button when you're tired after work — plus 1-tap switch to Couch Audio, Language Transfer, or any level.</div>
+    </div>
+
+    <!-- SCREEN 2: COUCH AUDIO / THINKING METHOD -->
+    <div class="col">
+      <div class="col-label">2 · Thinking Method (Speak Aloud)</div>
+      <div class="phone">
+        <div class="statusbar"><div class="punch"></div><span>9:44</span><span>🎧 Bose QC35 II</span></div>
+        <div class="screen">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);">
+            <span>← Couch Audio · FR A1</span><span style="color:var(--gold);">3 / 8</span>
+          </div>
+
+          <div class="chain">
+            <div class="step-pill done"><span>1. “a coffee”</span><span>un café ✓</span></div>
+            <div class="step-pill done"><span>2. “I would like a coffee”</span><span>Je voudrais un café ✓</span></div>
+            <div class="step-pill now"><span>3. Add “please” politely</span><span>Your turn 🎙️</span></div>
+          </div>
+
+          <div class="prompt-box">
+            <div class="kicker">Build It Out Loud (No Typing)</div>
+            <div class="prompt-en">“I would like a coffee, please.”</div>
+            <div class="hint-chip">💡 Pattern: <b>Je voudrais…</b> (final <b>-s</b> silent) + <b>s'il vous plaît</b></div>
+          </div>
+
+          <div class="score-box">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dim);">
+              <span>Azure Phoneme Check</span><span style="color:var(--teal);font-weight:700;">91 / 100</span>
+            </div>
+            <div class="words">
+              <span class="w-ok">Je</span>
+              <span class="w-warn">voudrais</span>
+              <span class="w-ok">un</span>
+              <span class="w-ok">café</span>
+              <span class="w-ok">s'il vous plaît</span>
+            </div>
+            <div class="tip"><b>Tip on “voudrais”:</b> Soften the French <b>r</b> gently at the back of the throat; keep the ending pure “dreh”.</div>
+          </div>
+
+          <div class="mic-row">
+            <button class="round-btn">0.75×</button>
+            <button class="mic-btn">🎙️ Hold to Speak</button>
+            <button class="round-btn">Next</button>
+          </div>
+        </div>
+        <div class="nav">
+          <div class="on">✦ Today</div>
+          <div>📖 Read</div>
+          <div>🗺️ Atlas</div>
+        </div>
+      </div>
+      <div class="col-sub">Language-Transfer-style step-by-step sentence building + live Azure phoneme mouth tips, usable eyes-closed on headphones.</div>
+    </div>
+
+    <!-- SCREEN 3: KANA & KANJI FINGER-DRAW -->
+    <div class="col">
+      <div class="col-label">3 · Kana &amp; Kanji Studio (JP)</div>
+      <div class="phone">
+        <div class="statusbar"><div class="punch"></div><span>9:51</span><span>Wi-Fi · 80%</span></div>
+        <div class="screen">
+          <div class="kanji-head">
+            <span style="font-size:12px;color:var(--dim);">← JLPT N5 Kanji · 14 / 103</span>
+            <span style="font-size:12px;color:var(--gold);font-weight:600;">6 strokes</span>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <div>
+              <div style="font-size:20px;font-weight:700;">rest · holiday</div>
+              <div style="font-size:12.5px;color:var(--teal);">やす(む) · キュウ</div>
+            </div>
+            <button class="round-btn" style="width:auto;padding:0 12px;height:32px;border-radius:99px;">🔊 Play</button>
+          </div>
+
+          <div class="canvas-box">
+            <div class="ghost-char">休</div>
+            <svg class="drawn-svg" viewBox="0 0 260 260" fill="none">
+              <path d="M92 48 C82 78 65 110 46 135" stroke="#e2b85e" stroke-width="8" stroke-linecap="round"/>
+              <path d="M78 102 L78 212" stroke="#e2b85e" stroke-width="8" stroke-linecap="round"/>
+              <path d="M115 106 L216 106" stroke="#5cb8a8" stroke-width="8" stroke-linecap="round"/>
+              <path d="M164 46 L164 214" stroke="#5cb8a8" stroke-width="8" stroke-linecap="round"/>
+              <path d="M162 110 C145 148 125 178 104 198" stroke="#5cb8a8" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+              <path d="M166 112 C185 150 205 178 225 196" stroke="#5cb8a8" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+            </svg>
+          </div>
+
+          <div class="radical-pill">
+            <b>Thinking Method Breakdown:</b><br>
+            <span style="color:var(--gold);">亻</span> (person) leaning against <span style="color:var(--teal);">木</span> (tree) = <b>休 (rest)</b>.<br>
+            <span style="color:var(--dim);">Example: 今日は休みです (Today is a day off)</span>
+          </div>
+
+          <div class="mic-row">
+            <button class="round-btn">Clear</button>
+            <button class="mic-btn" style="background:var(--teal);color:#0b1114;">✓ Got It · Next</button>
+            <button class="round-btn">Trace</button>
+          </div>
+        </div>
+        <div class="nav">
+          <div class="on">✦ Today</div>
+          <div>📖 Read</div>
+          <div>🗺️ Atlas</div>
+        </div>
+      </div>
+      <div class="col-sub">Finger-draw all 92 Kana + 2,230 JLPT Kanji (N5→N1) with radical logic instead of mindless memorization.</div>
+    </div>
+
+    <!-- SCREEN 4: EDITORIAL READER -->
+    <div class="col">
+      <div class="col-label">4 · Tap-to-Lookup Reader</div>
+      <div class="phone">
+        <div class="statusbar"><div class="punch"></div><span>9:56</span><span>Wi-Fi · 80%</span></div>
+        <div class="screen">
+          <div class="reader-top">
+            <span>← Literary Spotlight · JP N4</span>
+            <span style="color:var(--gold);">夏目漱石</span>
+          </div>
+          <div class="reader-title">吾輩は猫である · I Am a Cat</div>
+
+          <div class="passage">
+            <span class="hl-sent"><span class="tapped">吾輩</span>は猫である。名前はまだ無い。</span><br>
+            どこで生れたかとんと見当がつかぬ。<br>
+            何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。
+          </div>
+
+          <div class="dict-pop">
+            <div class="dict-top">
+              <div><b style="font-size:15px;">吾輩</b> <span style="color:var(--teal);font-size:12px;">わがはい</span></div>
+              <button class="srs-btn">+ Add to SRS</button>
+            </div>
+            <div style="font-size:12px;color:#cfd6e3;">“I / myself” — pompous, humorous literary pronoun (a cat talking like a professor).</div>
+          </div>
+
+          <div style="font-size:11.5px;color:var(--dim);padding:6px 2px;">
+            Also in <b>Read</b> tab: 32 graded DELF/JLPT dialogues · Live <b>RFI</b> &amp; <b>NHK News</b> · Public-domain Verne, Maupassant, Akutagawa.
+          </div>
+
+          <div class="audio-bar">
+            <span>▶ 0:14 / 1:18</span>
+            <span style="color:var(--gold);font-weight:600;">0.75× Slow</span>
+            <span>Furigana: ON</span>
+          </div>
+        </div>
+        <div class="nav">
+          <div>✦ Today</div>
+          <div class="on">📖 Read</div>
+          <div>🗺️ Atlas</div>
+        </div>
+      </div>
+      <div class="col-sub">Kindle/Readest-grade typography with synced audio highlight, 0.75× slow voice, and 1-tap dictionary → SRS cards.</div>
+    </div>
+  </div>
+
+<script>
+function toggleLang(btn, lang) {
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const hero = document.getElementById('hero-card');
+  if (lang === 'jp') {
+    hero.innerHTML = `
+      <div class="kicker">Tonight's Path · JLPT N5 · Unit 1.1</div>
+      <div class="hero-title">Polite Requests &amp; Pointing<br><span style="color:var(--dim);font-weight:400;font-size:13px;">「これ / それ」 + 「ください」</span></div>
+      <div class="hero-desc">5 Kana + 6 SRS reviews due · 10 min · Draw or Speak</div>
+      <button class="cta"><span>Continue Session</span><span>→</span></button>`;
+  } else {
+    hero.innerHTML = `
+      <div class="kicker">Tonight's Path · Unit 1.2</div>
+      <div class="hero-title">Asking Directions &amp; Prices<br><span style="color:var(--dim);font-weight:400;font-size:13px;">« Où est… » &amp; « C'est combien ? »</span></div>
+      <div class="hero-desc">8 SRS reviews due · 10 min · Voice or tap</div>
+      <button class="cta"><span>Continue Session</span><span>→</span></button>`;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Spark" parent="Theme.Spark.Light" />
+
+    <style name="Theme.Spark.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F5F1E8</item>
+        <item name="android:windowSplashScreenBackground">#F5F1E8</item>
+    </style>
+
+    <style name="Theme.Spark.Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+    </style>
+</resources>

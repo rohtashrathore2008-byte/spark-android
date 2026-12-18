@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+*.keystore
+*.jks
+.externalNativeBuild/
+.cxx/
+captures/
+.DS_Store
+Thumbs.db
+app/src/main/assets/*.sqlite.tmp
+app/src/main/assets/*.sqlite.gz
